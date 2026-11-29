@@ -1,7 +1,10 @@
-{ modules, ... }:
+{ modules, inputs, pkgs, ... }:
 
 {
-  imports = [ modules.nix-daemon ];
+  imports = [
+    modules.nix-daemon
+    inputs.community-modules.nixosModules.nix-ld
+  ];
 
   services.nix-daemon = {
     enable = true;
@@ -18,5 +21,10 @@
         "@wheel"
       ];
     };
+  };
+
+  programs.nix-ld = {
+    enable = true;
+    libraries = with pkgs; [ glibc stdenv.cc.cc zlib ];
   };
 }

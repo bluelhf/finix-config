@@ -1,22 +1,29 @@
 { config, lib, pkgs, ... }:
 
+let
+  enabled = config.local.displaySession.services.nm-applet.enable;
+  networkmanagerapplet = pkgs.callPackage ../../../packages/networkmanagerapplet.nix { };
+in
 {
   local.displaySession.services.nm-applet = {
-    enable = lib.mkDefault (lib.elem "nm-secret-agent" config.local.capabilities.required);
-    command = "${lib.getExe pkgs.networkmanagerapplet} --indicator";
+    enable = lib.mkDefault true;
+    command = lib.getExe networkmanagerapplet;
   };
+
+  xdg.configFile."glib-2.0/settings/keyfile".text = lib.mkIf enabled ''
+    [org/gnome/nm-applet]
+    show-applet=false
+  '';
 
   local.capabilities = {
     exclusive = [
       "nm-secret-agent"
-      "network-tray"
     ];
 
     providers.nm-applet = {
-      enable = config.local.displaySession.services.nm-applet.enable;
+      enable = enabled;
       provides = [
         "nm-secret-agent"
-        "network-tray"
       ];
     };
   };

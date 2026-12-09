@@ -13,6 +13,10 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    nix-wrapper-modules = {
+      url = "github:nix-community/nix-wrapper-modules";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -34,6 +38,7 @@
               pkg:
               builtins.elem (nixpkgs.lib.getName pkg) [
                 "intellij-idea"
+                "intellij-idea-with-plugins"
                 "webstorm"
                 "rust-rover"
                 "claude-code"

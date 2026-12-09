@@ -19,6 +19,7 @@
   };
 
   home-manager.users.ilari.imports = [
+    { _module.args.inputs = inputs; }
     ./home
     ./git.nix
     inputs.nix-index-database.homeModules.default

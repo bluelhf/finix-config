@@ -1,7 +1,7 @@
 { lib, ... }:
 
 {
-  options.local = {
+  options.local.host = {
     keyboardLayout = lib.mkOption {
       type = lib.types.str;
       default = "fi";

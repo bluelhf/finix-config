@@ -5,7 +5,7 @@ let
   launcher = config.local.apps.launcher;
   screenshot = config.local.apps.screenshot;
   locker = config.local.apps.locker;
-  layout = builtins.toJSON osConfig.local.keyboardLayout;
+  layout = builtins.toJSON osConfig.local.host.keyboardLayout;
   audio = lib.attrByPath [ "local" "audio" "supportedFeatures" "volumeControl" ] false osConfig;
   audioCmds = osConfig.local.audio.commands;
 in
@@ -34,7 +34,7 @@ in
           },
         },
         input = { kb_layout = ${layout} },
-        ${lib.optionalString osConfig.local.display.softwareCursor
+        ${lib.optionalString osConfig.local.host.display.softwareCursor
           "cursor = { no_hardware_cursors = true },"}
       })
 

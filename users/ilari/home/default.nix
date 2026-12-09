@@ -32,5 +32,5 @@
   xdg.enable = true;
 
   local.capabilities.required =
-    lib.attrByPath [ "local" "session" "requiredCapabilities" ] [ ] osConfig;
+    lib.attrByPath [ "local" "host" "session" "requiredCapabilities" ] [ ] osConfig;
 }

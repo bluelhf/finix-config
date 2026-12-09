@@ -20,5 +20,5 @@
     kernelParams = [ "console=ttyS0,115200" ];
   };
 
-  local.display.softwareCursor = true;
+  local.host.display.softwareCursor = true;
 }

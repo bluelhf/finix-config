@@ -165,7 +165,7 @@ in
         group = "nm-openconnect";
       };
 
-      local.session.requiredCapabilities = lib.optional hasInteractiveVpn "nm-secret-agent";
+      local.host.session.requiredCapabilities = lib.optional hasInteractiveVpn "nm-secret-agent";
       local.secrets.templates = secretWifiTemplates;
 
       environment.systemPackages = plugins ++ pluginRuntimeDeps;

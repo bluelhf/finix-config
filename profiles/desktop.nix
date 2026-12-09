@@ -40,7 +40,7 @@ in
     NIX_XDG_DESKTOP_PORTAL_DIR = "/run/current-system/sw/share/xdg-desktop-portal/portals";
   }
   //
-  lib.mkIf config.local.display.softwareCursor {
+  lib.mkIf config.local.host.display.softwareCursor {
     WLR_NO_HARDWARE_CURSORS = "1";
   };
 }

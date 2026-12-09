@@ -36,7 +36,7 @@
 
   networking.hostName = "kuutar";
   time.timeZone = "Europe/Helsinki";
-  local.keyboardLayout = "fi";
+  local.host.keyboardLayout = "fi";
 
   local.grants.users.ilari = [
     "admin"

@@ -4,6 +4,7 @@ let
   terminal = config.local.apps.terminal;
   launcher = config.local.apps.launcher;
   screenshot = config.local.apps.screenshot;
+  locker = config.local.apps.locker;
   layout = builtins.toJSON osConfig.local.keyboardLayout;
   audio = lib.attrByPath [ "local" "audio" "supportedFeatures" "volumeControl" ] false osConfig;
   audioCmds = osConfig.local.audio.commands;
@@ -44,6 +45,9 @@ in
 
       ${lib.optionalString (launcher != null)
         ''hl.bind(mod .. " + 7", hl.dsp.exec_cmd(${builtins.toJSON launcher}))''}
+
+      ${lib.optionalString (locker != null)
+        ''hl.bind(mod .. " + L", hl.dsp.exec_cmd(${builtins.toJSON locker}))''}
 
       ${lib.optionalString (screenshot != null) ''
         hl.bind("Print",       hl.dsp.exec_cmd(${builtins.toJSON "${screenshot} region"}))

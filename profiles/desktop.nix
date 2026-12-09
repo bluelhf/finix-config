@@ -1,13 +1,24 @@
 { config, lib, pkgs, modules, ... }:
 
+let
+  screenLock = config.local.screenLock;
+in
 {
   imports = [
     modules.hyprland
+    modules.hyprlock
   ];
 
   local.capabilities.required = [ "seat-manager" ];
 
   programs.hyprland.enable = true;
+  programs.hyprlock.enable = true;
+
+  local.screenLock.pamService = lib.mkDefault "hyprlock";
+
+  security.pam.services = lib.mkIf (screenLock.pamService != null && screenLock.pamAuthBefore != "") {
+    ${screenLock.pamService}.text = lib.mkBefore screenLock.pamAuthBefore;
+  };
 
   hardware.graphics.enable = true;
 

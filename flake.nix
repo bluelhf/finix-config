@@ -48,6 +48,7 @@
             ./contract/login-session.nix
             ./contract/audio.nix
             ./contract/greeter.nix
+            ./contract/screen-lock.nix
             ./contract/seat.nix
             ./contract/power.nix
             ./contract/privilege.nix

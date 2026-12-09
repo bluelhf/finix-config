@@ -15,6 +15,7 @@
     ./games
     ./hyprland.nix
     ./launcher.nix
+    ./locker.nix
     ./nm-applet.nix
     ./screenshot.nix
     ./switcher.nix

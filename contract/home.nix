@@ -30,6 +30,13 @@
         example = "screenshot";
         description = "screenshot command, takes `screen` or `region` as its argument";
       };
+
+      locker = lib.mkOption {
+        type = with lib.types; nullOr str;
+        default = null;
+        example = "hyprlock";
+        description = "screen locker command";
+      };
     };
 
     compositor = {

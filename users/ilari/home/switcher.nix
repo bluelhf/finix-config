@@ -2,11 +2,9 @@
 
 let
   toml = pkgs.formats.toml { };
-
-  hyprshell = pkgs.callPackage ../../../packages/hyprshell.nix { };
 in
 {
-  home.packages = [ hyprshell ];
+  home.packages = [ pkgs.hyprshell ];
 
   # alt + tab window switcher; defaults to alt + tab on the current monitor
   xdg.configFile."hyprshell/config.toml".source = toml.generate "hyprshell-config.toml" {
@@ -16,7 +14,7 @@ in
 
   local.displaySession.services.hyprshell = {
     enable = lib.mkDefault true;
-    command = "${lib.getExe hyprshell} run";
+    command = "${lib.getExe pkgs.hyprshell} run";
   };
 
   local.capabilities = {

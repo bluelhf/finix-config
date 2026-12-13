@@ -36,7 +36,13 @@
 
   networking.hostName = "kuutar";
   time.timeZone = "Europe/Helsinki";
-  local.host.keyboardLayout = "fi";
+  local.host = {
+    keyboardLayout = "fi";
+    display.outputs.internal = {
+      match.connector = "eDP-1";
+      scale = 1.5;
+    };
+  };
 
   local.grants.users.ilari = [
     "admin"

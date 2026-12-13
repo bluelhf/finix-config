@@ -8,6 +8,49 @@ let
   layout = builtins.toJSON osConfig.local.host.keyboardLayout;
   audio = lib.attrByPath [ "local" "audio" "supportedFeatures" "volumeControl" ] false osConfig;
   audioCmds = osConfig.local.audio.commands;
+  display = osConfig.local.host.display;
+
+  transformMap = {
+    normal = 0;
+    "90" = 1;
+    "180" = 2;
+    "270" = 3;
+    flipped = 4;
+    "flipped-90" = 5;
+    "flipped-180" = 6;
+    "flipped-270" = 7;
+  };
+
+  renderMatch =
+    m: if m ? connector then m.connector else "desc:${m.description}";
+
+  renderMode =
+    m:
+    if m ? preferred then
+      "preferred"
+    else
+      "${toString m.custom.width}x${toString m.custom.height}"
+      + lib.optionalString (m.custom.refresh != null) "@${toString m.custom.refresh}";
+
+  renderPosition =
+    p: if p ? auto then "auto" else "${toString p.coords.x}x${toString p.coords.y}";
+
+  renderScale = s: if builtins.isString s then builtins.toJSON s else toString s;
+
+  renderMonitor =
+    target: out:
+    if !out.enable then
+      "hl.monitor({ output = ${builtins.toJSON target}, disabled = true })"
+    else
+      "hl.monitor({ output = ${builtins.toJSON target}, mode = ${builtins.toJSON (renderMode out.mode)}, position = ${builtins.toJSON (renderPosition out.position)}, scale = ${renderScale out.scale}"
+      + lib.optionalString (out.transform != "normal")
+        ", transform = ${toString transformMap.${out.transform}}"
+      + " })";
+
+  monitorLines = lib.concatStringsSep "\n      " (
+    (map (out: renderMonitor (renderMatch out.match) out) (lib.attrValues display.outputs))
+    ++ [ (renderMonitor "" display.default) ]
+  );
 in
 {
   local.displaySession.exportedVariables = [ "HYPRLAND_INSTANCE_SIGNATURE" ];
@@ -24,7 +67,7 @@ in
     extraConfig = ''
       local mod = "SUPER"
 
-      hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1.5 })
+      ${monitorLines}
 
       hl.config({
         general = {
@@ -34,7 +77,7 @@ in
           },
         },
         input = { kb_layout = ${layout} },
-        ${lib.optionalString osConfig.local.host.display.softwareCursor
+        ${lib.optionalString display.softwareCursor
           "cursor = { no_hardware_cursors = true },"}
       })
 

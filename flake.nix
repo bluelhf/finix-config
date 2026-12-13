@@ -58,6 +58,7 @@
             { nixpkgs.pkgs = pkgs; }
             ./contract/capabilities.nix
             ./contract/system.nix
+            ./contract/display.nix
             ./contract/grants.nix
             ./contract/secrets.nix
             ./contract/network.nix

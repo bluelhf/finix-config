@@ -16,12 +16,16 @@ in
     }
 
     (lib.mkIf (cfg.backend == "limine") {
-      local.boot.supportedFeatures.menuEditToggle = true;
+      local.boot.supportedFeatures = {
+        menuEditToggle = true;
+        maxGenerations = true;
+      };
 
-      boot.kernelPackages = pkgs.linuxPackages_latest;
+      boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
 
       programs.limine = {
         enable = true;
+        inherit (cfg) maxGenerations;
         settings.editor_enabled = cfg.allowMenuEdit;
       };
     })

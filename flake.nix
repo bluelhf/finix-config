@@ -43,6 +43,8 @@
                 "rust-rover"
                 "claude-code"
                 "agy-cli"
+                "nvidia-x11"
+                "nvidia-kernel-modules"
               ];
           };
         in

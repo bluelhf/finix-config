@@ -3,8 +3,9 @@
 
 {
   boot.loader.efi.canTouchEfiVariables = true;
+  boot.initrd.availableKernelModules = [ "rtsx_pci_sdmmc" ];
 
-  hardware.firmware = [ pkgs.linux-firmware pkgs.sof-firmware ];
+  hardware.firmware = [ pkgs.sof-firmware ];
 
   fileSystems."/" =
     { device = "/dev/disk/by-uuid/0896db02-9e6f-44a1-bf45-c0a634ee7a2e";

@@ -2,7 +2,8 @@
   imports = [
     # hardware
     ./hardware.nix
-    ../../hardware/intel-nvme.nix
+    ../../hardware/pc.nix
+    ../../hardware/cpu/intel.nix
 
     # providers
     ../../providers/boot/limine.nix

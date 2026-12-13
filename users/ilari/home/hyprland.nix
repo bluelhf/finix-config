@@ -35,7 +35,7 @@ let
   renderPosition =
     p: if p ? auto then "auto" else "${toString p.coords.x}x${toString p.coords.y}";
 
-  renderScale = s: if builtins.isString s then builtins.toJSON s else toString s;
+  renderScale = s: builtins.toJSON s;
 
   renderMonitor =
     target: out:
@@ -47,7 +47,7 @@ let
         ", transform = ${toString transformMap.${out.transform}}"
       + " })";
 
-  monitorLines = lib.concatStringsSep "\n      " (
+  monitorLines = lib.concatStringsSep "\n" (
     (map (out: renderMonitor (renderMatch out.match) out) (lib.attrValues display.outputs))
     ++ [ (renderMonitor "" display.default) ]
   );

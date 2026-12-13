@@ -5,7 +5,6 @@ let
 in
 {
   imports = with modules; [
-    tlp
     acpid
     zzz
   ];
@@ -24,13 +23,7 @@ in
 
       local.power.suspendCommand = "${lib.getExe config.programs.zzz.package} -z";
 
-      services.tlp = {
-        enable = true;
-        settings = {
-          MEM_SLEEP_ON_AC = lib.mkDefault cfg.sleepMode;
-          MEM_SLEEP_ON_BAT = lib.mkDefault cfg.sleepMode;
-        };
-      };
+      boot.kernelParams = [ "mem_sleep_default=${cfg.sleepMode}" ];
 
       services.acpid = lib.mkIf (cfg.powerButtonAction == "suspend") {
         enable = true;

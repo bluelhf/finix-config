@@ -22,6 +22,7 @@
     ../../profiles/wifi/aalto.nix
     ../../profiles/vpn/aalto.nix
     ../../profiles/bluetooth.nix
+    ../../profiles/tlp.nix
     ../../profiles/console.nix
     ../../profiles/fonts.nix
     ../../profiles/desktop.nix

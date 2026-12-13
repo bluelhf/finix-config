@@ -1,4 +1,4 @@
-{ config, lib, pkgs, modules, ... }:
+{ config, lib, modules, ... }:
 
 let
   cfg = config.local.boot;
@@ -20,8 +20,6 @@ in
         menuEditToggle = true;
         maxGenerations = true;
       };
-
-      boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
 
       programs.limine = {
         enable = true;

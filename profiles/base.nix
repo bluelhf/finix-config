@@ -1,4 +1,4 @@
-{ config, modules, ... }:
+{ config, lib, pkgs, modules, ... }:
 
 {
   imports = with modules; [
@@ -7,6 +7,8 @@
     bash
     sessiond-power
   ];
+
+  boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
 
   finit.runlevel = 3;
 

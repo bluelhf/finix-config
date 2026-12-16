@@ -1,9 +1,13 @@
-{ config, lib, pkgs, inputs, ... }:
+{ config, lib, pkgs, inputs, osConfig, ... }:
 
 let
   cfg = config.local.musicPlayer;
   wlib = inputs.nix-wrapper-modules.lib;
   enabled = cfg.backends.supersonic.enable or false;
+  hasPasswordFile = lib.any (s: s.passwordFile != null) (lib.attrValues cfg.servers);
+  hasSecretService =
+    lib.elem "secret-service" config.local.capabilities.provided
+    || lib.elem "secret-service" (lib.attrByPath [ "local" "capabilities" "provided" ] [ ] osConfig);
 
   mkUuid =
     seed:
@@ -142,6 +146,13 @@ in
     }
 
     (lib.mkIf enabled {
+      assertions = [
+        {
+          assertion = !hasPasswordFile || hasSecretService;
+          message = "musicPlayer(supersonic): passwordFile requires a 'secret-service' capability";
+        }
+      ];
+
       user.packages = [ supersonic ];
     })
   ];

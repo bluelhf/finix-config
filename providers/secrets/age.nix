@@ -8,6 +8,11 @@ let
     ${age} -d -i ${lib.escapeShellArg cfg.identity} -o ${lib.escapeShellArg secret.path} ${secret.file}
   '';
 
+  applyOwnership = _: secret: ''
+    chown ${lib.escapeShellArg "${secret.owner}:${secret.group}"} ${lib.escapeShellArg secret.path}
+    chmod ${lib.escapeShellArg secret.mode} ${lib.escapeShellArg secret.path}
+  '';
+
   render = _: template: ''
     mkdir -p ${dirOf template.path}
     content=$(cat ${template.source})
@@ -32,7 +37,10 @@ in
 
     (lib.mkIf (cfg.backend == "age") {
       local.secrets = {
-        supportedFeatures.templates = true;
+        supportedFeatures = {
+          templates = true;
+          fileOwnership = true;
+        };
         identity = lib.mkDefault "/var/lib/secrets/key.txt";
       };
 
@@ -50,6 +58,7 @@ in
             (
               umask 077
               mkdir -p /run/secrets
+              chmod 0711 /run/secrets
               ${lib.concatMapAttrsStringSep "" decrypt cfg.files}
               ${lib.concatMapAttrsStringSep "" render cfg.templates}
             )
@@ -58,6 +67,11 @@ in
 
         # passwordFile is read while creating the users
         users.deps = [ "secrets" ];
+
+        secrets-permissions = {
+          deps = [ "secrets" "users" ];
+          text = lib.concatMapAttrsStringSep "" applyOwnership cfg.files;
+        };
       };
     })
   ];

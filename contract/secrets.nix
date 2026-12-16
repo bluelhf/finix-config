@@ -3,6 +3,10 @@
 let
   cfg = config.local.secrets;
 
+  hasCustomOwnership = lib.any (
+    s: s.owner != "root" || s.group != "root" || s.mode != "0600"
+  ) (lib.attrValues cfg.files);
+
   missingTemplateSecrets = lib.concatLists (
     lib.mapAttrsToList (
       templateName: template:
@@ -27,6 +31,12 @@ in
         type = lib.types.bool;
         default = false;
         description = "Whether the selected backend supports rendering secret templates";
+      };
+
+      fileOwnership = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Whether the selected backend supports per-secret owner, group, and mode";
       };
     };
 
@@ -53,6 +63,24 @@ in
                   type = str;
                   default = "/run/secrets/${name}";
                   description = "Where the decrypted file is written on activation";
+                };
+
+                owner = lib.mkOption {
+                  type = str;
+                  default = "root";
+                  description = "Owner of the decrypted secret file";
+                };
+
+                group = lib.mkOption {
+                  type = str;
+                  default = "root";
+                  description = "Group of the decrypted secret file";
+                };
+
+                mode = lib.mkOption {
+                  type = str;
+                  default = "0600";
+                  description = "Permissions of the decrypted secret file";
                 };
               };
             }
@@ -102,6 +130,10 @@ in
       {
         assertion = cfg.templates == { } || cfg.supportedFeatures.templates;
         message = "secrets: templates are declared, but backend '${cfg.backend}' does not support templates";
+      }
+      {
+        assertion = !hasCustomOwnership || cfg.supportedFeatures.fileOwnership;
+        message = "secrets: custom file ownership/mode is configured, but backend '${cfg.backend}' does not support fileOwnership";
       }
     ]
     ++ map (

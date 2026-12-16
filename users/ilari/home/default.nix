@@ -5,13 +5,16 @@
     ../../../contract/capabilities.nix
     ../../../contract/display-session.nix
     ../../../contract/browser.nix
+    ../../../contract/music-player.nix
     ../../../contract/home.nix
 
     ../../../providers/display-session/flock.nix
     ../../../providers/browser/firefox.nix
+    ../../../providers/music-player/supersonic.nix
     ./shell.nix
     ./terminal.nix
     ./browser.nix
+    ./music.nix
     ./chat.nix
     ./dev
     ./games

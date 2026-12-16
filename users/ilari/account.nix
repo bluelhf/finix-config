@@ -9,7 +9,13 @@
 
   programs.fish.enable = true;
 
-  local.secrets.files.ilari-password.file = ../../secrets/ilari-password.age;
+  local.secrets.files = {
+    ilari-password.file = ../../secrets/ilari-password.age;
+    supersonic-password = {
+      file = ../../secrets/supersonic-password.age;
+      owner = "ilari";
+    };
+  };
 
   users.users.ilari = {
     isNormalUser = true;

@@ -19,6 +19,11 @@ in
     }
 
     (lib.mkIf (cfg.backend == "zzz") {
+      local.capabilities.providers.zzz = {
+        enable = true;
+        provides = [ "power-manager" ];
+      };
+
       programs.zzz.enable = true;
 
       local.power.suspendCommand = "${lib.getExe config.programs.zzz.package} -z";

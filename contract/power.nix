@@ -30,10 +30,18 @@ in
     };
   };
 
-  config.assertions = [
-    {
-      assertion = cfg.backend == "none" || cfg.suspendCommand != null;
-      message = "power: backend '${cfg.backend}' did not set local.power.suspendCommand";
-    }
-  ];
+  config = {
+    local.capabilities.exclusive = [ "power-manager" ];
+
+    assertions = [
+      {
+        assertion = cfg.backend == "none" || lib.elem "power-manager" config.local.capabilities.provided;
+        message = "power: backend '${cfg.backend}' did not register the 'power-manager' capability";
+      }
+      {
+        assertion = cfg.backend == "none" || cfg.suspendCommand != null;
+        message = "power: backend '${cfg.backend}' did not set local.power.suspendCommand";
+      }
+    ];
+  };
 }

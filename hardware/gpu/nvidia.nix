@@ -4,7 +4,9 @@
   hardware.nvidia = {
     enable = true;
     modesetting.enable = lib.mkDefault true;
-    power.suspend.enable = lib.mkDefault (config.local.power.backend != "none");
+    power.suspend.enable = lib.mkDefault (
+      lib.elem "power-manager" config.local.capabilities.provided
+    );
   };
 
   local.host.display.environment =

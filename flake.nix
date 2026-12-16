@@ -90,6 +90,10 @@
           dir = ./hosts/loviatar;
           system = "x86_64-linux";
         };
+        kivutar = mkHost {
+          dir = ./hosts/kivutar;
+          system = "x86_64-linux";
+        };
       };
     };
 }

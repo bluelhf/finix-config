@@ -9,7 +9,7 @@
   };
 
   fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/352A-2442";
+    device = "/dev/disk/by-uuid/1AAA-A39E";
     fsType = "vfat";
     options = [ "fmask=0077" "dmask=0077" ];
   };

@@ -45,15 +45,10 @@ in
   };
 
   config = {
+    local.capabilities.required = lib.optional (cfg.polkitRules != { }) "authorisation";
+
     services.polkit.extraConfig = lib.mkIf (cfg.polkitRules != { }) (
       lib.concatStringsSep "\n" (lib.mapAttrsToList renderPolkitRule cfg.polkitRules)
     );
-
-    assertions = [
-      {
-        assertion = cfg.polkitRules == { } || (config.services.polkit.enable or false);
-        message = "privilege: polkitRules are declared, but services.polkit is not enabled";
-      }
-    ];
   };
 }

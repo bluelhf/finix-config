@@ -29,6 +29,7 @@
     exclusive = [
       "device-manager"
       "session-manager"
+      "authorisation"
     ];
     providers = {
       udev = {
@@ -38,6 +39,10 @@
       sessiond = {
         enable = config.services.sessiond.enable;
         provides = [ "session-manager" ];
+      };
+      polkit = {
+        enable = config.services.polkit.enable;
+        provides = [ "authorisation" ];
       };
     };
   };

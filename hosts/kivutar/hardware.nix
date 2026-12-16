@@ -4,7 +4,7 @@
   boot.loader.efi.canTouchEfiVariables = true;
 
   fileSystems."/" = {
-    device = "/dev/disk/by-uuid/626ee812-b613-4023-b402-04e2506c41e7";
+    device = "/dev/disk/by-uuid/eb1cfb7c-a5de-4cec-acdb-4d73afe5a68f";
     fsType = "ext4";
   };
 

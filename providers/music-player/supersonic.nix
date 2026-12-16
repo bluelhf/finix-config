@@ -3,6 +3,7 @@
 let
   cfg = config.local.musicPlayer;
   wlib = inputs.nix-wrapper-modules.lib;
+  enabled = cfg.backends.supersonic.enable or false;
 
   mkUuid =
     seed:
@@ -128,27 +129,19 @@ let
     }).config.wrap { inherit pkgs; };
 in
 {
-  options.local.musicPlayer.backend = lib.mkOption {
-    type = lib.types.enum [ "supersonic" ];
-  };
-
   config = lib.mkMerge [
     {
-      local.musicPlayer.backend = lib.mkDefault "supersonic";
+      local.musicPlayer.backends.supersonic = {
+        enable = lib.mkDefault true;
+        supportedFeatures = {
+          subsonic = true;
+          jellyfin = true;
+          passwordFile = true;
+        };
+      };
     }
 
-    (lib.mkIf (cfg.backend == "supersonic") {
-      local.musicPlayer.supportedFeatures = {
-        subsonic = true;
-        jellyfin = true;
-        passwordFile = true;
-      };
-
-      local.capabilities.providers.supersonic = {
-        enable = true;
-        provides = [ "music-player" ];
-      };
-
+    (lib.mkIf enabled {
       user.packages = [ supersonic ];
     })
   ];

@@ -3,6 +3,7 @@
 let
   cfg = config.local.musicPlayer;
   serverValues = lib.attrValues cfg.servers;
+  enabledBackends = lib.filterAttrs (_: b: b.enable) cfg.backends;
 
   hasSubsonic = lib.any (s: s.protocol == "subsonic") serverValues;
   hasJellyfin = lib.any (s: s.protocol == "jellyfin") serverValues;
@@ -11,30 +12,36 @@ let
 in
 {
   options.local.musicPlayer = {
-    backend = lib.mkOption {
-      type = lib.types.enum [ "none" ];
-      default = "none";
-      description = "Selected backend implementing the music player role";
-    };
+    backends = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            enable = lib.mkEnableOption "music player backend";
 
-    supportedFeatures = {
-      subsonic = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether the selected backend supports Subsonic/OpenSubsonic servers";
-      };
+            supportedFeatures = {
+              subsonic = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Whether this backend supports Subsonic/OpenSubsonic servers";
+              };
 
-      jellyfin = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether the selected backend supports Jellyfin servers";
-      };
+              jellyfin = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Whether this backend supports Jellyfin servers";
+              };
 
-      passwordFile = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether the selected backend can load server passwords from a runtime secret file";
-      };
+              passwordFile = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Whether this backend can load server passwords from a runtime secret file";
+              };
+            };
+          };
+        }
+      );
+      default = { };
+      description = "Active music player backends and their supported features";
     };
 
     servers = lib.mkOption {
@@ -90,34 +97,27 @@ in
     };
   };
 
-  config = {
-    local.capabilities.exclusive = [ "music-player" ];
-
-    assertions = [
+  config.assertions =
+    [
       {
-        assertion = cfg.backend == "none" || lib.elem "music-player" config.local.capabilities.provided;
-        message = "musicPlayer: backend '${cfg.backend}' did not register the 'music-player' capability";
-      }
-      {
-        assertion = cfg.servers == { } || cfg.backend != "none";
-        message = "musicPlayer: servers are declared, but local.musicPlayer.backend is 'none'";
-      }
-      {
-        assertion = !hasSubsonic || cfg.supportedFeatures.subsonic;
-        message = "musicPlayer: Subsonic servers are declared, but backend '${cfg.backend}' does not support subsonic";
-      }
-      {
-        assertion = !hasJellyfin || cfg.supportedFeatures.jellyfin;
-        message = "musicPlayer: Jellyfin servers are declared, but backend '${cfg.backend}' does not support jellyfin";
-      }
-      {
-        assertion = !hasPasswordFile || cfg.supportedFeatures.passwordFile;
-        message = "musicPlayer: passwordFile is configured, but backend '${cfg.backend}' does not support passwordFile";
+        assertion = cfg.servers == { } || enabledBackends != { };
+        message = "musicPlayer: servers are declared, but no music player backend is enabled";
       }
       {
         assertion = defaultCount <= 1;
         message = "musicPlayer: at most one server may have default = true";
       }
-    ];
-  };
+    ]
+    ++ lib.mapAttrsToList (name: b: {
+      assertion = !hasSubsonic || b.supportedFeatures.subsonic;
+      message = "musicPlayer: Subsonic servers are declared, but backend '${name}' does not support subsonic";
+    }) enabledBackends
+    ++ lib.mapAttrsToList (name: b: {
+      assertion = !hasJellyfin || b.supportedFeatures.jellyfin;
+      message = "musicPlayer: Jellyfin servers are declared, but backend '${name}' does not support jellyfin";
+    }) enabledBackends
+    ++ lib.mapAttrsToList (name: b: {
+      assertion = !hasPasswordFile || b.supportedFeatures.passwordFile;
+      message = "musicPlayer: passwordFile is configured, but backend '${name}' does not support passwordFile";
+    }) enabledBackends;
 }

@@ -1,8 +1,10 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 let
   cfg = config.local.browser;
+  ff = cfg.firefox;
   bw = cfg.extensions.bitwarden;
+  wlib = inputs.nix-wrapper-modules.lib;
 
   bitwardenId = "{446900e4-71c2-419f-a6a7-df9c091e268b}";
   bitwardenXpi = pkgs.fetchurl {
@@ -10,12 +12,69 @@ let
     hash = "sha256-74v3nw3rAD/0saiIMn5NxRItTm+MwU5JIOgkYmbIFe4=";
   };
 
-  pkg = config.programs.firefox.finalPackage;
-  desktopFile = "${pkg.meta.mainProgram or "firefox"}.desktop";
+  policies =
+    lib.optionalAttrs (!cfg.accountNudges) {
+      DisableAccounts = true;
+      UserMessaging = {
+        FeatureRecommendations = false;
+        MoreFromMozilla = false;
+        SkipOnboarding = true;
+      };
+    }
+    // lib.optionalAttrs bw.enable {
+      ExtensionSettings.${bitwardenId} = {
+        installation_mode = "force_installed";
+        install_url = "file://${bitwardenXpi}";
+        private_browsing = bw.privateBrowsing;
+        default_area = if bw.pinned then "navbar" else "menupanel";
+      };
+    }
+    // lib.optionalAttrs (bw.enable && bw.vaultUrl != null) {
+      "3rdparty".Extensions.${bitwardenId}.environment.base = bw.vaultUrl;
+    };
+
+  basePkg = ff.package.override {
+    extraPolicies = policies;
+  };
+
+  desktopFile = "${basePkg.meta.mainProgram or "firefox"}.desktop";
+
+  firefox =
+    if ff.configPath == null then
+      basePkg
+    else
+      (wlib.evalModule {
+        imports = [ wlib.modules.default ];
+        config = {
+          package = basePkg;
+          wrapperImplementation = "binary";
+          env = {
+            MOZ_APP_DATA = ff.configPath;
+            MOZ_LEGACY_PROFILES = "1";
+          };
+          filesToPatch = [ "share/applications/${desktopFile}" ];
+        };
+      }).config.wrap { inherit pkgs; };
 in
 {
-  options.local.browser.backend = lib.mkOption {
-    type = lib.types.enum [ "firefox" ];
+  options.local.browser = {
+    backend = lib.mkOption {
+      type = lib.types.enum [ "firefox" ];
+    };
+
+    firefox = {
+      package = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.firefox;
+        description = "Firefox package to wrap";
+      };
+
+      configPath = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Override Firefox profile data directory (MOZ_APP_DATA)";
+      };
+    };
   };
 
   config = lib.mkMerge [
@@ -35,40 +94,15 @@ in
         provides = [ "browser" ];
       };
 
-      programs.firefox = {
-        enable = true;
-        policies = lib.mkMerge [
-          (lib.mkIf (!cfg.accountNudges) {
-            DisableAccounts = true;
-            UserMessaging = {
-              FeatureRecommendations = false;
-              MoreFromMozilla = false;
-              SkipOnboarding = true;
-            };
-          })
-          (lib.mkIf bw.enable {
-            ExtensionSettings.${bitwardenId} = {
-              installation_mode = "force_installed";
-              install_url = "file://${bitwardenXpi}";
-              private_browsing = bw.privateBrowsing;
-              default_area = if bw.pinned then "navbar" else "menupanel";
-            };
-          })
-          (lib.mkIf (bw.enable && bw.vaultUrl != null) {
-            "3rdparty".Extensions.${bitwardenId}.environment.base = bw.vaultUrl;
-          })
-        ];
-      };
-
-      xdg.mimeApps = {
-        enable = lib.mkDefault true;
-        defaultApplications = {
+      user = {
+        packages = [ firefox ];
+        mimeApps = {
           "x-scheme-handler/http" = lib.mkDefault desktopFile;
           "x-scheme-handler/https" = lib.mkDefault desktopFile;
         };
       };
 
-      local.apps.browser = lib.getExe pkg;
+      local.apps.browser = lib.getExe firefox;
     })
   ];
 }

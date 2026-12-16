@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 {
-  home.packages = [
+  user.packages = [
     (pkgs.callPackage ../../../../packages/agy-cli.nix { })
   ];
 }

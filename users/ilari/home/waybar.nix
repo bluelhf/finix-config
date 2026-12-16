@@ -1,7 +1,8 @@
-{ config, lib, pkgs, osConfig, ... }:
+{ config, lib, pkgs, osConfig, inputs, ... }:
 
 let
-  waybar = pkgs.callPackage ../../../packages/waybar.nix { };
+  wlib = inputs.nix-wrapper-modules.lib;
+  waybarPkg = pkgs.callPackage ../../../packages/waybar.nix { };
 
   audioCmds = lib.attrByPath [ "local" "audio" "commands" ] { } osConfig;
   networkCmds = lib.attrByPath [ "local" "network" "commands" ] { } osConfig;
@@ -16,14 +17,21 @@ let
     "@network-editor@" = toString (networkCmds.connectionEditor or "");
     "@compositor-exit@" = toString (config.local.compositor.exitCommand or "");
   };
+
+  waybar =
+    (wlib.evalModule {
+      imports = [ inputs.nix-wrapper-modules.wrapperModules.waybar ];
+      config = {
+        package = waybarPkg;
+        configFile.content =
+          lib.replaceStrings (lib.attrNames commands) (lib.attrValues commands)
+            (builtins.readFile ./waybar/config.jsonc);
+        "style.css".path = ./waybar/style.css;
+      };
+    }).config.wrap { inherit pkgs; };
 in
 {
-  home.packages = [ waybar ];
-
-  xdg.configFile."waybar/config.jsonc".text =
-    lib.replaceStrings (lib.attrNames commands) (lib.attrValues commands)
-      (builtins.readFile ./waybar/config.jsonc);
-  xdg.configFile."waybar/style.css".source = ./waybar/style.css;
+  user.packages = [ waybar ];
 
   local.displaySession.services.waybar = {
     enable = lib.mkDefault true;

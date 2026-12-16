@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 {
-  home.packages = with pkgs; [
+  user.packages = with pkgs; [
     mistral-vibe
   ];
 }

@@ -1,6 +1,11 @@
 { pkgs, inputs, ... }:
 
+let
+  nixIndexPkgs = inputs.nix-index-database.packages.${pkgs.stdenv.hostPlatform.system};
+in
 {
-  programs.nix-index-database.comma.enable = true;
-  programs.nix-index.enable = true;
+  user.packages = [
+    nixIndexPkgs.comma-with-db
+    nixIndexPkgs.nix-index-with-db
+  ];
 }

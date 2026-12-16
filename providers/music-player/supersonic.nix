@@ -1,7 +1,8 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 let
   cfg = config.local.musicPlayer;
+  wlib = inputs.nix-wrapper-modules.lib;
 
   mkUuid =
     seed:
@@ -116,20 +117,15 @@ let
         )
   '';
 
-  supersonic = pkgs.symlinkJoin {
-    name = "supersonic-${pkgs.supersonic.version}";
-    paths = [ pkgs.supersonic ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      wrapProgram $out/bin/supersonic --run ${lib.escapeShellArg (lib.getExe setupScript)}
-      for f in "$out"/share/applications/*.desktop; do
-        [ -e "$f" ] || continue
-        rm "$f"
-        substitute "${pkgs.supersonic}/share/applications/$(basename "$f")" "$f" \
-          --replace-quiet "${pkgs.supersonic}/bin/supersonic" "$out/bin/supersonic"
-      done
-    '';
-  };
+  supersonic =
+    (wlib.evalModule {
+      imports = [ wlib.modules.default ];
+      config = {
+        package = pkgs.supersonic;
+        runShell = [ (lib.getExe setupScript) ];
+        filesToPatch = [ "share/applications/supersonic.desktop" ];
+      };
+    }).config.wrap { inherit pkgs; };
 in
 {
   options.local.musicPlayer.backend = lib.mkOption {
@@ -153,7 +149,7 @@ in
         provides = [ "music-player" ];
       };
 
-      home.packages = [ supersonic ];
+      user.packages = [ supersonic ];
     })
   ];
 }

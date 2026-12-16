@@ -1,15 +1,43 @@
 { inputs, lib, pkgs, ... }:
 
 let
+  wlib = inputs.nix-wrapper-modules.lib;
   ideaConfig = "JetBrains/IntelliJIdea${lib.versions.majorMinor pkgs.intellij-idea.version}";
 
-  idea = pkgs.jetbrains.plugins.addPlugins pkgs.intellij-idea [
+  editorXml = pkgs.writeText "editor.xml" ''
+    <application>
+      <component name="EditorSettings">
+        <option name="IS_WHEEL_FONT_CHANGE_ENABLED" value="true" />
+      </component>
+    </application>
+  '';
+
+  ideaSetup = ''
+    _cfg="''${XDG_CONFIG_HOME:-$HOME/.config}/${ideaConfig}/options"
+    mkdir -p "$_cfg" "$HOME/.jdks"
+    ln -sfn ${lib.escapeShellArg "${pkgs.jdk25}/lib/openjdk"} "$HOME/.jdks/jdk-25"
+    [ -e "$_cfg/editor.xml" ] || install -m644 ${lib.escapeShellArg "${editorXml}"} "$_cfg/editor.xml"
+  '';
+
+  ideaBase = pkgs.jetbrains.plugins.addPlugins pkgs.intellij-idea [
     (pkgs.fetchurl {
       name = "testaustime-intellij-0.3.1.jar";
       url = "https://plugins.jetbrains.com/plugin/download?pluginId=19408&version=0.3.1";
       hash = "sha256-XUZA/u+PNGnh1c3UmDOts1lYHt9iihtJtWXgKXW+F2s=";
     })
   ];
+
+  idea =
+    (wlib.evalModule {
+      imports = [ wlib.modules.default ];
+      config = {
+        package = ideaBase;
+        exePath = "bin/intellij-idea";
+        binName = "intellij-idea";
+        runShell = [ ideaSetup ];
+        filesToPatch = [ "share/applications/intellij-idea.desktop" ];
+      };
+    }).config.wrap { inherit pkgs; };
 
   # astro plugin version must match the intellij-idea build
   astro = pkgs.fetchzip {
@@ -23,36 +51,23 @@ let
   '';
 
   kasper-idea =
-    (inputs.nix-wrapper-modules.lib.evalModule (
-      { wlib, ... }:
-      {
-        imports = [ wlib.modules.constructFiles wlib.modules.makeWrapper wlib.modules.stdenvPhases ];
-        config = {
-          package = idea;
-          drv.name = "kasper-idea";
-          exePath = "bin/intellij-idea";
-          binName = "kasper-idea";
-          wrapperImplementation = "binary";
-          env."IDEA_VM_OPTIONS" = astroVmOptions;
-        };
-      }
-    )).config.wrap { pkgs = pkgs; };
+    (wlib.evalModule {
+      imports = [ wlib.modules.default ];
+      config = {
+        package = ideaBase;
+        drv.name = "kasper-idea";
+        exePath = "bin/intellij-idea";
+        binName = "kasper-idea";
+        runShell = [ ideaSetup ];
+        env."IDEA_VM_OPTIONS" = astroVmOptions;
+      };
+    }).config.wrap { inherit pkgs; };
 in
 {
-  # unfree so these have to be explicitly allowed in flake.nix
-  home.packages = [
+  user.packages = [
     idea
     kasper-idea
     pkgs.webstorm
     pkgs.rust-rover
   ];
-
-  xdg.configFile."${ideaConfig}/options/editor.xml".text = ''
-    <application>
-      <component name="EditorSettings">
-        <!-- change font size with ctrl + mouse wheel -->
-        <option name="IS_WHEEL_FONT_CHANGE_ENABLED" value="true" />
-      </component>
-    </application>
-  '';
 }

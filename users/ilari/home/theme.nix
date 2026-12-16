@@ -1,40 +1,51 @@
-{ pkgs, ... }:
+{ pkgs, inputs, ... }:
 
+let
+  ini = pkgs.formats.ini { };
+  bwrapGlib = pkgs.callPackage ../../../packages/bwrap-glib.nix { inherit inputs; };
+
+  gnomeSystemMonitor = bwrapGlib {
+    package = pkgs.gnome-system-monitor;
+    filesToPatch = [ "share/applications/org.gnome.SystemMonitor.desktop" ];
+  };
+in
 {
-  home.packages = with pkgs; [
-    gnome-system-monitor
-    adwaita-icon-theme
-  ];
+  user = {
+    packages = [
+      gnomeSystemMonitor
+      pkgs.adwaita-icon-theme
+      pkgs.gnome-themes-extra
+      pkgs.adwaita-qt
+      pkgs.adwaita-qt6
+      pkgs.qadwaitadecorations
+      pkgs.qadwaitadecorations-qt6
+    ];
 
-  dconf.enable = false;
-
-  xdg.configFile."glib-2.0/settings/keyfile" = {
-    force = true;
-    text = ''
+    glibKeyfile = ''
       [org/gnome/desktop/interface]
       color-scheme='prefer-dark'
       gtk-theme='Adwaita-dark'
     '';
-  };
 
-  gtk = {
-    enable = true;
-    theme = {
-      name = "Adwaita-dark";
-      package = pkgs.gnome-themes-extra;
+    xdgConfigFiles = {
+      "gtk-3.0/settings.ini".source = ini.generate "gtk3-settings.ini" {
+        Settings = {
+          gtk-theme-name = "Adwaita-dark";
+          gtk-icon-theme-name = "Adwaita";
+          gtk-application-prefer-dark-theme = true;
+        };
+      };
+      "gtk-4.0/settings.ini".source = ini.generate "gtk4-settings.ini" {
+        Settings = {
+          gtk-icon-theme-name = "Adwaita";
+          gtk-application-prefer-dark-theme = true;
+        };
+      };
     };
-    iconTheme = {
-      name = "Adwaita";
-      package = pkgs.adwaita-icon-theme;
-    };
-    gtk3.extraConfig.gtk-application-prefer-dark-theme = true;
-    gtk4.extraConfig.gtk-application-prefer-dark-theme = true;
-    gtk4.theme = null;
-  };
 
-  qt = {
-    enable = true;
-    platformTheme.name = "adwaita";
-    style.name = "adwaita-dark";
+    sessionVariables = {
+      QT_QPA_PLATFORMTHEME = "adwaita";
+      QT_STYLE_OVERRIDE = "adwaita-dark";
+    };
   };
 }

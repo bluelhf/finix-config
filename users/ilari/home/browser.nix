@@ -1,13 +1,15 @@
 { config, pkgs, ... }:
 
 {
-  programs.firefox = {
-    package = pkgs.firefox-devedition;
-    configPath = "${config.xdg.configHome}/mozilla/firefox";
-  };
+  local.browser = {
+    firefox = {
+      package = pkgs.firefox-devedition;
+      configPath = "${config.user.homeDirectory}/.config/mozilla/firefox";
+    };
 
-  local.browser.extensions.bitwarden = {
-    enable = true;
-    vaultUrl = "https://bitwarden.testausserveri.fi";
+    extensions.bitwarden = {
+      enable = true;
+      vaultUrl = "https://bitwarden.testausserveri.fi";
+    };
   };
 }

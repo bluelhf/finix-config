@@ -1,20 +1,34 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 let
-  toml = pkgs.formats.toml { };
+  wlib = inputs.nix-wrapper-modules.lib;
+
+  hyprshell =
+    (wlib.evalModule (
+      { config, ... }:
+      {
+        imports = [ wlib.modules.default ];
+        config = {
+          package = pkgs.hyprshell;
+          flags."--config-file" = config.constructFiles.config.path;
+          constructFiles.config = {
+            format = "toml";
+            relPath = "hyprshell-config.toml";
+            value = {
+              version = 4;
+              windows.switch = { };
+            };
+          };
+        };
+      }
+    )).config.wrap { inherit pkgs; };
 in
 {
-  home.packages = [ pkgs.hyprshell ];
-
-  # alt + tab window switcher; defaults to alt + tab on the current monitor
-  xdg.configFile."hyprshell/config.toml".source = toml.generate "hyprshell-config.toml" {
-    version = 4;
-    windows.switch = { };
-  };
+  user.packages = [ hyprshell ];
 
   local.displaySession.services.hyprshell = {
     enable = lib.mkDefault true;
-    command = "${lib.getExe pkgs.hyprshell} run";
+    command = "${lib.getExe hyprshell} run";
   };
 
   local.capabilities = {

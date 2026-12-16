@@ -1,8 +1,11 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 let
   enabled = config.local.displaySession.services.nm-applet.enable;
-  networkmanagerapplet = pkgs.callPackage ../../../packages/networkmanagerapplet.nix { };
+  bwrapGlib = pkgs.callPackage ../../../packages/bwrap-glib.nix { inherit inputs; };
+  networkmanagerapplet = bwrapGlib {
+    package = pkgs.callPackage ../../../packages/networkmanagerapplet.nix { };
+  };
 in
 {
   local.displaySession.services.nm-applet = {
@@ -10,7 +13,7 @@ in
     command = lib.getExe networkmanagerapplet;
   };
 
-  xdg.configFile."glib-2.0/settings/keyfile".text = lib.mkIf enabled ''
+  user.glibKeyfile = lib.mkIf enabled ''
     [org/gnome/nm-applet]
     show-applet=false
   '';

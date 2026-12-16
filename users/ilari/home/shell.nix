@@ -1,16 +1,25 @@
-{ pkgs, ... }:
+{ config, pkgs, inputs, ... }:
 
+let
+  wlib = inputs.nix-wrapper-modules.lib;
+
+  fish =
+    (wlib.evalModule {
+      imports = [ inputs.nix-wrapper-modules.wrapperModules.fish ];
+      config = {
+        package = pkgs.fish;
+        env = config.user.sessionVariables;
+        configFile.content = ''
+          ${builtins.readFile ./fish_prompt.fish}
+
+          if status is-interactive
+            fish_config theme choose catppuccin-mocha
+            set -g fish_greeting
+          end
+        '';
+      };
+    }).config.wrap { inherit pkgs; };
+in
 {
-  programs.fish = {
-    package = pkgs.fish;
-
-    enable = true;
-
-    interactiveShellInit = ''
-      fish_config theme choose catppuccin-mocha
-      set -g fish_greeting
-    '';
-  };
-
-  xdg.configFile."fish/functions/fish_prompt.fish".source = ./fish_prompt.fish;
+  user.shell = fish;
 }

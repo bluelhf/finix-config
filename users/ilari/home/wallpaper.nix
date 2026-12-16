@@ -4,7 +4,7 @@ let
   wallpaper = ./wallpapers/kodama.jpg;
 in
 {
-  home.packages = [ pkgs.swaybg ];
+  user.packages = [ pkgs.swaybg ];
 
   local.displaySession.services.swaybg = {
     enable = lib.mkDefault true;

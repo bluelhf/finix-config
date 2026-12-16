@@ -30,12 +30,6 @@
     ./nix-tools.nix
   ];
 
-  home.username = "ilari";
-  home.homeDirectory = "/home/ilari";
-  home.stateVersion = "24.11";
-
-  xdg.enable = true;
-
   local.capabilities.required =
     lib.attrByPath [ "local" "host" "session" "requiredCapabilities" ] [ ] osConfig;
 }

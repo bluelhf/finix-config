@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 {
-  home.packages = [
+  user.packages = [
     pkgs.vesktop
     pkgs.fluffychat
   ];

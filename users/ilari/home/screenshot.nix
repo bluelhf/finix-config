@@ -22,7 +22,6 @@ let
   };
 in
 {
-  home.packages = [ screenshot ];
-
+  user.packages = [ screenshot ];
   local.apps.screenshot = lib.getExe screenshot;
 }

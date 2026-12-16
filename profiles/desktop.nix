@@ -1,7 +1,15 @@
-{ config, lib, pkgs, modules, ... }:
+{ config, lib, pkgs, modules, inputs, ... }:
 
 let
   screenLock = config.local.screenLock;
+  bwrapGlib = pkgs.callPackage ../packages/bwrap-glib.nix { inherit inputs; };
+  portalGtk = bwrapGlib {
+    package = pkgs.xdg-desktop-portal-gtk;
+    exePath = "libexec/xdg-desktop-portal-gtk";
+    binDir = "libexec";
+    binName = "xdg-desktop-portal-gtk";
+    filesToPatch = [ "share/dbus-1/services/org.freedesktop.impl.portal.desktop.gtk.service" ];
+  };
 in
 {
   imports = [
@@ -26,9 +34,9 @@ in
 
   xdg.portal = {
     enable = true;
-    portals = with pkgs; [
-      xdg-desktop-portal-hyprland
-      xdg-desktop-portal-gtk
+    portals = [
+      pkgs.xdg-desktop-portal-hyprland
+      portalGtk
     ];
   };
 

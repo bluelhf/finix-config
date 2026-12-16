@@ -6,6 +6,6 @@
   local.git.identity = {
     name = "Ilari Suhonen";
     email = "ilari.suhonen@gmail.com";
-    signingKey = "${config.home.homeDirectory}/.ssh/id_ed25519";
+    signingKey = "${config.user.homeDirectory}/.ssh/id_ed25519";
   };
 }

@@ -4,41 +4,48 @@ let
   cfg = config.local.browser;
   ext = cfg.extensions;
   hasExtensions = ext.bitwarden.enable;
+  enabledBackends = lib.filterAttrs (_: b: b.enable) cfg.backends;
 in
 {
   options.local.browser = {
-    backend = lib.mkOption {
-      type = lib.types.enum [ "none" ];
-      default = "none";
-      description = "Selected backend implementing the browser role";
+    default = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Default browser backend name for local.apps.browser and MIME associations";
     };
 
     accountNudges = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Whether the browser may show account sign-in nudges";
+      description = "Whether browsers may show account sign-in nudges";
     };
 
-    supportedFeatures = {
-      accountNudgesToggle = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether the selected backend supports disabling account sign-in nudges";
-      };
+    backends = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            enable = lib.mkEnableOption "browser backend";
 
-      extensions = {
-        bitwarden = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Whether the selected backend supports the Bitwarden extension";
-        };
-      };
+            supportedFeatures = {
+              accountNudgesToggle = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Whether this backend supports disabling account sign-in nudges";
+              };
 
-      bitwardenVaultUrl = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether the selected backend supports pre-configuring a Bitwarden vault URL";
-      };
+              extensions = {
+                bitwarden = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = "Whether this backend supports the Bitwarden extension";
+                };
+              };
+            };
+          };
+        }
+      );
+      default = { };
+      description = "Active browser backends and their supported features";
     };
 
     extensions = {
@@ -67,30 +74,23 @@ in
     };
   };
 
-  config = {
-    local.capabilities.exclusive = [ "browser" ];
-
-    assertions = [
+  config.assertions =
+    [
       {
-        assertion = cfg.backend == "none" || lib.elem "browser" config.local.capabilities.provided;
-        message = "browser: backend '${cfg.backend}' did not register the 'browser' capability";
+        assertion = !hasExtensions || enabledBackends != { };
+        message = "browser: extensions are enabled, but no browser backend is enabled";
       }
       {
-        assertion = cfg.backend == "none" || cfg.accountNudges || cfg.supportedFeatures.accountNudgesToggle;
-        message = "browser: local.browser.accountNudges is false, but backend '${cfg.backend}' does not support accountNudgesToggle";
+        assertion = cfg.default == null || enabledBackends ? ${cfg.default};
+        message = "browser: local.browser.default is '${toString cfg.default}', which is not an enabled backend";
       }
-      {
-        assertion = !hasExtensions || cfg.backend != "none";
-        message = "browser: extensions are enabled, but local.browser.backend is 'none'";
-      }
-      {
-        assertion = !ext.bitwarden.enable || cfg.supportedFeatures.extensions.bitwarden;
-        message = "browser: extension 'bitwarden' is enabled, but backend '${cfg.backend}' does not support it";
-      }
-      {
-        assertion = !(ext.bitwarden.enable && ext.bitwarden.vaultUrl != null) || cfg.supportedFeatures.bitwardenVaultUrl;
-        message = "browser: bitwarden.vaultUrl is set, but backend '${cfg.backend}' does not support bitwardenVaultUrl";
-      }
-    ];
-  };
+    ]
+    ++ lib.mapAttrsToList (name: b: {
+      assertion = cfg.accountNudges || b.supportedFeatures.accountNudgesToggle;
+      message = "browser: local.browser.accountNudges is false, but backend '${name}' does not support accountNudgesToggle";
+    }) enabledBackends
+    ++ lib.mapAttrsToList (name: b: {
+      assertion = !ext.bitwarden.enable || b.supportedFeatures.extensions.bitwarden;
+      message = "browser: extension 'bitwarden' is enabled, but backend '${name}' does not support it";
+    }) enabledBackends;
 }

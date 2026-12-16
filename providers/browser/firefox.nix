@@ -55,53 +55,48 @@ let
           filesToPatch = [ "share/applications/${desktopFile}" ];
         };
       }).config.wrap { inherit pkgs; };
+
+  enabled = cfg.backends.firefox.enable or false;
+  isDefault = enabled && cfg.default == "firefox";
 in
 {
-  options.local.browser = {
-    backend = lib.mkOption {
-      type = lib.types.enum [ "firefox" ];
+  options.local.browser.firefox = {
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.firefox;
+      description = "Firefox package to wrap";
     };
 
-    firefox = {
-      package = lib.mkOption {
-        type = lib.types.package;
-        default = pkgs.firefox;
-        description = "Firefox package to wrap";
-      };
-
-      configPath = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "Override Firefox profile data directory (MOZ_APP_DATA)";
-      };
+    configPath = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Override Firefox profile data directory (MOZ_APP_DATA)";
     };
   };
 
   config = lib.mkMerge [
     {
-      local.browser.backend = lib.mkDefault "firefox";
-    }
-
-    (lib.mkIf (cfg.backend == "firefox") {
-      local.browser.supportedFeatures = {
-        accountNudgesToggle = true;
-        extensions.bitwarden = true;
-        bitwardenVaultUrl = true;
-      };
-
-      local.capabilities.providers.firefox = {
-        enable = true;
-        provides = [ "browser" ];
-      };
-
-      user = {
-        packages = [ firefox ];
-        mimeApps = {
-          "x-scheme-handler/http" = lib.mkDefault desktopFile;
-          "x-scheme-handler/https" = lib.mkDefault desktopFile;
+      local.browser = {
+        default = lib.mkDefault "firefox";
+        backends.firefox = {
+          enable = lib.mkDefault true;
+          supportedFeatures = {
+            accountNudgesToggle = true;
+            extensions.bitwarden = true;
+          };
         };
       };
+    }
 
+    (lib.mkIf enabled {
+      user.packages = [ firefox ];
+    })
+
+    (lib.mkIf isDefault {
+      user.mimeApps = {
+        "x-scheme-handler/http" = lib.mkDefault desktopFile;
+        "x-scheme-handler/https" = lib.mkDefault desktopFile;
+      };
       local.apps.browser = lib.getExe firefox;
     })
   ];

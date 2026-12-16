@@ -4,9 +4,11 @@
   imports = [
     ../../../contract/capabilities.nix
     ../../../contract/display-session.nix
+    ../../../contract/browser.nix
     ../../../contract/home.nix
 
     ../../../providers/display-session/flock.nix
+    ../../../providers/browser/firefox.nix
     ./shell.nix
     ./terminal.nix
     ./browser.nix

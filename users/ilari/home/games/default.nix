@@ -2,6 +2,7 @@
 
 {
   imports = [
+    ./steam.nix
     ./prism-instances.nix
     ./fabulously-optimized.nix
   ];

@@ -28,7 +28,10 @@ in
     ${screenLock.pamService}.text = lib.mkBefore screenLock.pamAuthBefore;
   };
 
-  hardware.graphics.enable = true;
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+  };
 
   environment.systemPackages = [ pkgs.xwayland pkgs.xdg-utils ];
 

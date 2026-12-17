@@ -34,6 +34,10 @@
                 "agy-cli"
                 "nvidia-x11"
                 "nvidia-kernel-modules"
+                "steam"
+                "steam-unwrapped"
+                "steam-original"
+                "steam-run"
               ];
           };
         in

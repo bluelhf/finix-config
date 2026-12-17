@@ -13,7 +13,11 @@ let
     extraLibraries =
       p:
       if p.stdenv.hostPlatform.is64bit then
-        [ gfx.package ] ++ gfx.extraPackages
+        [
+          gfx.package
+          p.ffmpeg_4.lib
+        ]
+        ++ gfx.extraPackages
       else
         [ gfx.package32 ] ++ gfx.extraPackages32;
     extraPkgs =

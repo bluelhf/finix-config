@@ -23,6 +23,7 @@
     ../../profiles/nix.nix
     ../../profiles/vpn/aalto.nix
     ../../profiles/bluetooth.nix
+    ../../profiles/gamepad.nix
     ../../profiles/console.nix
     ../../profiles/fonts.nix
     ../../profiles/desktop.nix

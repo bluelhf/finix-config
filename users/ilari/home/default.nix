@@ -5,6 +5,7 @@
     ../../../contract/capabilities.nix
     ../../../contract/display-session.nix
     ../../../contract/browser.nix
+    ../../../contract/chat.nix
     ../../../contract/music-player.nix
     ../../../contract/wallpaper.nix
     ../../../contract/home.nix

@@ -2,6 +2,7 @@
 
 let
   cfg = config.local.wallpaper;
+  wp = cfg.wallpiper;
   wlib = inputs.nix-wrapper-modules.lib;
   portal = config.local.compositor.name;
   steamRun = config.local.steam.run;
@@ -15,7 +16,14 @@ let
     }
     // lib.optionalAttrs (protonBin != null) {
       WALLPIPER_PROTON_BIN = protonBin;
+    }
+    // lib.optionalAttrs (wp.steamRoot != null) {
+      WALLPIPER_STEAM_ROOT = wp.steamRoot;
     };
+
+  tempDirSetup = ''
+    export WALLPIPER_TEMP_DIR="''${WALLPIPER_TEMP_DIR:-''${XDG_RUNTIME_DIR:-/tmp}/wallpiper}"
+  '';
 
   wallpiper =
     (wlib.evalModule {
@@ -27,6 +35,7 @@ let
         env = commonEnv // {
           PROTON_ENABLE_WAYLAND = "1";
         };
+        runShell = [ tempDirSetup ];
         argv0type =
           cmd:
           if steamRun != null then
@@ -38,6 +47,7 @@ let
           exePath = "lib/wallpiper/wallpiperctl";
           binName = "wallpiperctl";
           env = commonEnv;
+          runShell = [ tempDirSetup ];
         };
       };
     }).config.wrap { inherit pkgs; };
@@ -45,8 +55,16 @@ let
   supportedPortals = [ "hyprland" ];
 in
 {
-  options.local.wallpaper.backend = lib.mkOption {
-    type = lib.types.enum [ "wallpiper" ];
+  options.local.wallpaper = {
+    backend = lib.mkOption {
+      type = lib.types.enum [ "wallpiper" ];
+    };
+
+    wallpiper.steamRoot = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Override Steam library root (WALLPIPER_STEAM_ROOT)";
+    };
   };
 
   config = lib.mkIf (cfg.backend == "wallpiper") {

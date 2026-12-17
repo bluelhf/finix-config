@@ -9,6 +9,7 @@
     ../../providers/boot/limine.nix
     ../../providers/privilege/sudo.nix
     ../../providers/secrets/age.nix
+    ../../providers/browser/firefox-policies.nix
     ../../providers/network/networkmanager.nix
     ../../providers/login-session/sessiond-hooks.nix
     ../../providers/audio/pipewire.nix

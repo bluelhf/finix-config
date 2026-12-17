@@ -11,5 +11,12 @@
       enable = true;
       vaultUrl = "https://bitwarden.testausserveri.fi";
     };
+
+    extensions.ublockOrigin.enable = true;
+
+    extensions.aaltoLogin = {
+      enable = true;
+      username = "ilari.suhonen@aalto.fi";
+    };
   };
 }

@@ -57,6 +57,7 @@
             ./contract/grants.nix
             ./contract/secrets.nix
             ./contract/network.nix
+            ./contract/office.nix
             ./contract/login-session.nix
             ./contract/audio.nix
             ./contract/greeter.nix

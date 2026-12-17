@@ -16,6 +16,7 @@
     ../../providers/seat/seatd.nix
     ../../providers/power/zzz.nix
     ../../providers/greeter/greetd.nix
+    ../../providers/office/libreoffice.nix
 
     # host profile
     ../../profiles/base.nix
@@ -37,6 +38,8 @@
   time.timeZone = "Europe/Helsinki";
   local.host.keyboardLayout = "fi";
   local.boot.maxGenerations = 10;
+
+  local.office.enable = true;
 
   local.grants.users.ilari = [
     "admin"

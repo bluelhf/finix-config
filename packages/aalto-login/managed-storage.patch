@@ -1,0 +1,42 @@
+--- a/content.js
++++ b/content.js
+@@ -1,3 +1,9 @@
++async function getCredentials() {
++  const managed = await browser.storage.managed.get(["username", "password", "totpKey"]).catch(() => ({}));
++  const local = await browser.storage.local.get(["username", "password", "totpKey", "enabled"]);
++  return { ...local, ...Object.fromEntries(Object.entries(managed).filter(([, v]) => v != null)) };
++}
++
+ const portalHosts = ["mycourses.aalto.fi", "plus.cs.aalto.fi", "sisu.aalto.fi", "version.aalto.fi"];
+ const zulipDomains = ["zulip.cs.aalto.fi", "zulip.aalto.fi"];
+ const isZulipHost = host => zulipDomains.some(domain => host === domain || host.endsWith(`.${domain}`));
+@@ -242,7 +248,7 @@
+ }
+ 
+ async function run() {
+-  const settings = await browser.storage.local.get(["username", "password", "totpKey", "enabled"]);
++  const settings = await getCredentials();
+   if (settings.enabled === false || !settings.username || !settings.password || !settings.totpKey) return;
+ 
+   if (isPortalHost(location.hostname)) {
+--- a/popup.js
++++ b/popup.js
+@@ -1,3 +1,9 @@
++async function getCredentials() {
++  const managed = await browser.storage.managed.get(["username", "password", "totpKey"]).catch(() => ({}));
++  const local = await browser.storage.local.get(["username", "password", "totpKey", "enabled"]);
++  return { ...local, ...Object.fromEntries(Object.entries(managed).filter(([, v]) => v != null)) };
++}
++
+ const form = document.querySelector("form");
+ const output = document.querySelector("#status");
+ const codeOutput = document.querySelector("#totp-code");
+@@ -55,7 +61,7 @@
+   updateCode();
+ }
+ 
+-browser.storage.local.get([...fields, "enabled"]).then(settings => {
++getCredentials().then(settings => {
+   for (const field of fields) document.getElementById(field).value = settings[field] ?? "";
+   enabledInput.checked = settings.enabled !== false;
+   showStatus(settingsFromInputs());

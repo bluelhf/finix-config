@@ -4,6 +4,8 @@ let
   cfg = config.local.browser;
   ff = cfg.firefox;
   bw = cfg.extensions.bitwarden;
+  ubo = cfg.extensions.ublockOrigin;
+  al = cfg.extensions.aaltoLogin;
   wlib = inputs.nix-wrapper-modules.lib;
 
   bitwardenId = "{446900e4-71c2-419f-a6a7-df9c091e268b}";
@@ -11,6 +13,15 @@ let
     url = "https://addons.mozilla.org/firefox/downloads/file/5382183/bitwarden_password_manager-2026.11.1.xpi";
     hash = "sha256-74v3nw3rAD/0saiIMn5NxRItTm+MwU5JIOgkYmbIFe4=";
   };
+
+  ublockOriginId = "uBlock0@raymondhill.net";
+  ublockOriginXpi = pkgs.fetchurl {
+    url = "https://addons.mozilla.org/firefox/downloads/file/5316374/ublock_origin-1.77.4.xpi";
+    hash = "sha256-X/1SuGPVoCpjlCPpAlL3p/iGbFWZ42CXD00fad/Et0o=";
+  };
+
+  aaltoLoginId = "aaltologin@local";
+  aaltoLoginXpi = pkgs.callPackage ../../packages/aalto-login { };
 
   policies =
     lib.optionalAttrs (!cfg.accountNudges) {
@@ -48,6 +59,24 @@ let
     }
     // lib.optionalAttrs (bw.enable && bw.vaultUrl != null) {
       "3rdparty".Extensions.${bitwardenId}.environment.base = bw.vaultUrl;
+    }
+    // lib.optionalAttrs ubo.enable {
+      ExtensionSettings.${ublockOriginId} = {
+        installation_mode = "force_installed";
+        install_url = "file://${ublockOriginXpi}";
+        default_area = if ubo.pinned then "navbar" else "menupanel";
+      };
+    }
+    // lib.optionalAttrs al.enable {
+      ExtensionSettings.${aaltoLoginId} = {
+        installation_mode = "force_installed";
+        install_url = "file://${aaltoLoginXpi}";
+        default_area = if al.pinned then "navbar" else "menupanel";
+      };
+      # the patched XPI is unsigned (META-INF signature stripped)
+      Preferences."xpinstall.signatures.required" = {
+        Value = false;
+      };
     };
 
   basePkg = ff.package.override {
@@ -100,7 +129,11 @@ in
           supportedFeatures = {
             accountNudgesToggle = true;
             homepageSponsoredContentToggle = true;
-            extensions.bitwarden = true;
+            extensions = {
+              bitwarden = true;
+              ublockOrigin = true;
+              aaltoLogin = true;
+            };
           };
         };
       };

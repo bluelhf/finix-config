@@ -5,7 +5,7 @@ let
 
   hasCustomOwnership = lib.any (
     s: s.owner != "root" || s.group != "root" || s.mode != "0600"
-  ) (lib.attrValues cfg.files);
+  ) (lib.attrValues cfg.files ++ lib.attrValues cfg.templates);
 
   missingTemplateSecrets = lib.concatLists (
     lib.mapAttrsToList (
@@ -109,9 +109,37 @@ in
                 description = "Mapping from placeholder to the name of the secret in local.secrets.files";
               };
 
+              format = lib.mkOption {
+                type = lib.types.enum [ "raw" "json" ];
+                default = "raw";
+                description = ''
+                  How placeholders are substituted: "raw" is literal shell-style
+                  substitution; "json" JSON-encodes secret values safely, for
+                  templates that are JSON documents with placeholder strings
+                '';
+              };
+
               path = lib.mkOption {
                 type = str;
                 description = "Where the rendered file is written on activation";
+              };
+
+              owner = lib.mkOption {
+                type = str;
+                default = "root";
+                description = "Owner of the rendered file";
+              };
+
+              group = lib.mkOption {
+                type = str;
+                default = "root";
+                description = "Group of the rendered file";
+              };
+
+              mode = lib.mkOption {
+                type = str;
+                default = "0600";
+                description = "Permissions of the rendered file";
               };
             };
           }

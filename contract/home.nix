@@ -40,6 +40,13 @@
     };
 
     compositor = {
+      name = lib.mkOption {
+        type = with lib.types; nullOr str;
+        default = null;
+        example = "hyprland";
+        description = "Active compositor name";
+      };
+
       exitCommand = lib.mkOption {
         type = with lib.types; nullOr str;
         default = null;

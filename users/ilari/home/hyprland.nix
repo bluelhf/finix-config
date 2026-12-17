@@ -141,8 +141,11 @@ let
 in
 {
   local.displaySession.exportedVariables = [ "HYPRLAND_INSTANCE_SIGNATURE" ];
-  local.compositor.exitCommand =
-    "${lib.getExe' osConfig.programs.hyprland.package "hyprctl"} dispatch 'hl.dsp.exit()'";
+  local.compositor = {
+    name = "hyprland";
+    exitCommand =
+      "${lib.getExe' osConfig.programs.hyprland.package "hyprctl"} dispatch 'hl.dsp.exit()'";
+  };
 
   user.packages = [ hyprland ];
 }

@@ -39,7 +39,6 @@ let
       };
     }).config.wrap { inherit pkgs; };
 
-  # astro plugin version must match the intellij-idea build
   astro = pkgs.fetchzip {
     url = "https://plugins.jetbrains.com/plugin/download?pluginId=20959&version=263.7307.101";
     extension = "zip";

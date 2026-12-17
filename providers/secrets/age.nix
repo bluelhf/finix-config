@@ -65,7 +65,6 @@ in
           '';
         };
 
-        # passwordFile is read while creating the users
         users.deps = [ "secrets" ];
 
         secrets-permissions = {

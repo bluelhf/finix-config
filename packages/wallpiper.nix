@@ -26,6 +26,10 @@ stdenv.mkDerivation rec {
     hash = "sha256-/VMpQ2qK8MHDATAQoI//8vC6hTxvETjWxxL2ltS6MO0=";
   };
 
+  patches = [
+    ./wallpiper-rebind-channel.patch
+  ];
+
   nativeBuildInputs = [
     pkg-config
     wayland-scanner

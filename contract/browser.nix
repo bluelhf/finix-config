@@ -3,7 +3,7 @@
 let
   cfg = config.local.browser;
   ext = cfg.extensions;
-  hasExtensions = ext.bitwarden.enable;
+  hasExtensions = ext.bitwarden.enable || ext.ublockOrigin.enable || ext.aaltoLogin.enable;
   enabledBackends = lib.filterAttrs (_: b: b.enable) cfg.backends;
 in
 {
@@ -51,6 +51,18 @@ in
                   default = false;
                   description = "Whether this backend supports the Bitwarden extension";
                 };
+
+                ublockOrigin = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = "Whether this backend supports the uBlock Origin extension";
+                };
+
+                aaltoLogin = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = "Whether this backend supports the Aalto Login extension";
+                };
               };
             };
           };
@@ -83,6 +95,44 @@ in
           description = "Pin Bitwarden to the browser toolbar";
         };
       };
+
+      ublockOrigin = {
+        enable = lib.mkEnableOption "uBlock Origin browser extension";
+
+        pinned = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Pin uBlock Origin to the browser toolbar";
+        };
+      };
+
+      aaltoLogin = {
+        enable = lib.mkEnableOption "Aalto Login browser extension";
+
+        username = lib.mkOption {
+          type = lib.types.str;
+          example = "firstname.lastname@aalto.fi";
+          description = "Aalto account username the extension logs in with (not a secret)";
+        };
+
+        passwordSecret = lib.mkOption {
+          type = lib.types.str;
+          default = "aalto-login-password";
+          description = "Name of the secret in local.secrets.files holding the Aalto password";
+        };
+
+        otpSecret = lib.mkOption {
+          type = lib.types.str;
+          default = "aalto-login-otp";
+          description = "Name of the secret in local.secrets.files holding the TOTP key";
+        };
+
+        pinned = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Pin Aalto Login to the browser toolbar";
+        };
+      };
     };
   };
 
@@ -108,5 +158,13 @@ in
     ++ lib.mapAttrsToList (name: b: {
       assertion = !ext.bitwarden.enable || b.supportedFeatures.extensions.bitwarden;
       message = "browser: extension 'bitwarden' is enabled, but backend '${name}' does not support it";
+    }) enabledBackends
+    ++ lib.mapAttrsToList (name: b: {
+      assertion = !ext.ublockOrigin.enable || b.supportedFeatures.extensions.ublockOrigin;
+      message = "browser: extension 'ublockOrigin' is enabled, but backend '${name}' does not support it";
+    }) enabledBackends
+    ++ lib.mapAttrsToList (name: b: {
+      assertion = !ext.aaltoLogin.enable || b.supportedFeatures.extensions.aaltoLogin;
+      message = "browser: extension 'aaltoLogin' is enabled, but backend '${name}' does not support it";
     }) enabledBackends;
 }

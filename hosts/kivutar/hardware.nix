@@ -17,5 +17,6 @@
   fileSystems."/media/ilari/optane" = {
     device = "/dev/disk/by-uuid/7c3bfb81-47dc-4e3f-949d-548f3ec7a8bf";
     fsType = "ext4";
+    options = [ "X-mount.mkdir" ];
   };
 }

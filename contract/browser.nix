@@ -17,7 +17,13 @@ in
     accountNudges = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Whether browsers may show account sign-in nudges";
+      description = "Whether browsers may show account sign-in nudges and other account-gated features";
+    };
+
+    homepageSponsoredContent = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Whether browsers may show sponsored homepage content such as sponsored items and widgets";
     };
 
     backends = lib.mkOption {
@@ -31,6 +37,12 @@ in
                 type = lib.types.bool;
                 default = false;
                 description = "Whether this backend supports disabling account sign-in nudges";
+              };
+
+              homepageSponsoredContentToggle = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Whether this backend supports hiding sponsored homepage content";
               };
 
               extensions = {
@@ -88,6 +100,10 @@ in
     ++ lib.mapAttrsToList (name: b: {
       assertion = cfg.accountNudges || b.supportedFeatures.accountNudgesToggle;
       message = "browser: local.browser.accountNudges is false, but backend '${name}' does not support accountNudgesToggle";
+    }) enabledBackends
+    ++ lib.mapAttrsToList (name: b: {
+      assertion = cfg.homepageSponsoredContent || b.supportedFeatures.homepageSponsoredContentToggle;
+      message = "browser: local.browser.homepageSponsoredContent is false, but backend '${name}' does not support homepageSponsoredContentToggle";
     }) enabledBackends
     ++ lib.mapAttrsToList (name: b: {
       assertion = !ext.bitwarden.enable || b.supportedFeatures.extensions.bitwarden;

@@ -21,6 +21,23 @@ let
         SkipOnboarding = true;
       };
     }
+    // {
+      FirefoxHome =
+        {
+          Search = true;
+          TopSites = true;
+        }
+        // lib.optionalAttrs (!cfg.accountNudges) {
+          Pocket = false;
+        }
+        // lib.optionalAttrs (!cfg.homepageSponsoredContent) {
+          SponsoredTopSites = false;
+          SponsoredPocket = false;
+          Snippets = false;
+          Highlights = false;
+          Weather = false;
+        };
+    }
     // lib.optionalAttrs bw.enable {
       ExtensionSettings.${bitwardenId} = {
         installation_mode = "force_installed";
@@ -82,6 +99,7 @@ in
           enable = lib.mkDefault true;
           supportedFeatures = {
             accountNudgesToggle = true;
+            homepageSponsoredContentToggle = true;
             extensions.bitwarden = true;
           };
         };

@@ -6,11 +6,14 @@
     ../../../contract/display-session.nix
     ../../../contract/browser.nix
     ../../../contract/music-player.nix
+    ../../../contract/wallpaper.nix
     ../../../contract/home.nix
 
     ../../../providers/display-session/flock.nix
     ../../../providers/browser/firefox.nix
     ../../../providers/music-player/supersonic.nix
+    ../../../providers/wallpaper/swaybg.nix
+    ../../../providers/wallpaper/wallpiper.nix
     ./shell.nix
     ./terminal.nix
     ./browser.nix

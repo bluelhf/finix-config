@@ -11,6 +11,14 @@
       file = ../../secrets/supersonic-password.age;
       owner = "ilari";
     };
+    aalto-login-password = {
+      file = ../../secrets/aalto-login-password.age;
+      owner = "ilari";
+    };
+    aalto-login-otp = {
+      file = ../../secrets/aalto-login-otp.age;
+      owner = "ilari";
+    };
   };
 
   users.users.ilari = {

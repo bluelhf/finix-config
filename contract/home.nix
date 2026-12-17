@@ -17,6 +17,13 @@
         description = "terminal emulator command";
       };
 
+      editor = lib.mkOption {
+        type = with lib.types; nullOr str;
+        default = null;
+        example = "nano";
+        description = "default terminal text editor command";
+      };
+
       launcher = lib.mkOption {
         type = with lib.types; nullOr str;
         default = null;

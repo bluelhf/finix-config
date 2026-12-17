@@ -1,4 +1,4 @@
-{ lib, pkgs, inputs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 let
   wlib = inputs.nix-wrapper-modules.lib;
@@ -93,5 +93,14 @@ let
 in
 {
   user.packages = [ alacritty ];
-  local.apps.terminal = lib.getExe alacritty;
+
+  local.apps = {
+    terminal = lib.getExe alacritty;
+    editor = lib.getExe pkgs.nano;
+  };
+
+  user.sessionVariables = lib.mkIf (config.local.apps.editor != null) {
+    EDITOR = config.local.apps.editor;
+    VISUAL = config.local.apps.editor;
+  };
 }

@@ -20,6 +20,9 @@ let
           commit.gpgsign = true;
           tag.gpgSign = true;
         })
+        (lib.mkIf (config.local.apps.editor != null) {
+          core.editor = config.local.apps.editor;
+        })
       ];
     }).config.wrap { inherit pkgs; };
 in

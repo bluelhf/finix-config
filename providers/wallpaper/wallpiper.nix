@@ -6,7 +6,6 @@ let
   wlib = inputs.nix-wrapper-modules.lib;
   portal = config.local.compositor.name;
   steamRun = config.local.steam.run;
-  protonBin = config.local.steam.protonBin;
 
   wallpiperPkg = pkgs.callPackage ../../packages/wallpiper.nix { };
 
@@ -14,8 +13,8 @@ let
     {
       WALLPIPER_PORTAL = portal;
     }
-    // lib.optionalAttrs (protonBin != null) {
-      WALLPIPER_PROTON_BIN = protonBin;
+    // lib.optionalAttrs (wp.protonBin != null) {
+      WALLPIPER_PROTON_BIN = wp.protonBin;
     }
     // lib.optionalAttrs (wp.steamRoot != null) {
       WALLPIPER_STEAM_ROOT = wp.steamRoot;
@@ -25,6 +24,13 @@ let
     export WALLPIPER_TEMP_DIR="''${WALLPIPER_TEMP_DIR:-''${XDG_RUNTIME_DIR:-/tmp}/wallpiper}"
   '';
 
+  runInSteam =
+    cmd:
+    if steamRun != null then
+      "exec ${lib.getExe steamRun} ${cmd}"
+    else
+      "exec ${cmd}";
+
   wallpiper =
     (wlib.evalModule {
       imports = [ wlib.modules.default ];
@@ -32,22 +38,16 @@ let
         package = wallpiperPkg;
         exePath = "lib/wallpiper/wallpiperd";
         binName = "wallpiperd";
-        env = commonEnv // {
-          PROTON_ENABLE_WAYLAND = "1";
-        };
+        env = commonEnv;
         runShell = [ tempDirSetup ];
-        argv0type =
-          cmd:
-          if steamRun != null then
-            "exec ${lib.getExe steamRun} ${cmd}"
-          else
-            "exec ${cmd}";
+        argv0type = runInSteam;
         wrapperVariants.wallpiperctl = {
           mirror = false;
           exePath = "lib/wallpiper/wallpiperctl";
           binName = "wallpiperctl";
           env = commonEnv;
           runShell = [ tempDirSetup ];
+          argv0type = runInSteam;
         };
       };
     }).config.wrap { inherit pkgs; };
@@ -60,10 +60,18 @@ in
       type = lib.types.enum [ "wallpiper" ];
     };
 
-    wallpiper.steamRoot = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Override Steam library root (WALLPIPER_STEAM_ROOT)";
+    wallpiper = {
+      steamRoot = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Override Steam library root (WALLPIPER_STEAM_ROOT)";
+      };
+
+      protonBin = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Override Proton binary path (WALLPIPER_PROTON_BIN)";
+      };
     };
   };
 

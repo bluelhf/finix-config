@@ -6,6 +6,7 @@ let
   fonts = builtins.filter lib.types.package.check (osConfig.fonts.packages or [ ]);
 
   steamFhs = pkgs.steam.override {
+    privateTmp = false;
     extraEnv = {
       STEAM_EXTRA_COMPAT_TOOLS_PATHS = "${pkgs.proton-ge-bin.steamcompattool}";
     };
@@ -40,12 +41,6 @@ in
       default = null;
       description = "Steam FHS runner (steam-run) configured with host graphics drivers";
     };
-
-    protonBin = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Default Proton executable path";
-    };
   };
 
   config = {
@@ -56,10 +51,7 @@ in
       }
     ];
 
-    local.steam = {
-      run = steamFhs.run;
-      protonBin = "${pkgs.proton-ge-bin.steamcompattool}/proton";
-    };
+    local.steam.run = steamFhs.run;
 
     user.packages = [
       steam

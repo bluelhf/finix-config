@@ -1,0 +1,13 @@
+diff --git a/src/bin/fish.rs b/src/bin/fish.rs
+index 700f445..30fa21e 100644
+--- a/src/bin/fish.rs
++++ b/src/bin/fish.rs
+@@ -268,8 +268,6 @@ fn fish_parse_opt(args: &mut [WString], opts: &mut FishCmdOpts) -> ControlFlow<i
+             'l' => opts.is_login = true,
+             'N' => {
+                 opts.no_config = true;
+-                // --no-config implies private mode, we won't be saving history
+-                opts.enable_private_mode = true;
+             }
+             'n' => opts.no_exec = true,
+             RUSAGE_ARG => opts.print_rusage_self = true,

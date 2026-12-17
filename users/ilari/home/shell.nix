@@ -7,7 +7,7 @@ let
     (wlib.evalModule {
       imports = [ inputs.nix-wrapper-modules.wrapperModules.fish ];
       config = {
-        package = pkgs.fish;
+        package = import ../../../packages/fish.nix { inherit (pkgs) fish; };
         env = config.user.sessionVariables;
         configFile.content = ''
           ${builtins.readFile ./fish_prompt.fish}

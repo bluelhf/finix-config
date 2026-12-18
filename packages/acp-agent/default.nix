@@ -12,10 +12,11 @@
 }:
 
 let
+  registryTag = "v2026.12.18-4a648bf";
   registry = fetchurl {
     name = "agent-client-protocol-registry.json";
-    url = "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json";
-    hash = "sha256-PELlflismR7cxTGVsIHCl4jc2zy0LILELC4MRjm9d50=";
+    url = "https://github.com/agentclientprotocol/registry/releases/download/${registryTag}/registry.json";
+    hash = "sha256-oz85SzRmkcmjO9knKxmji+O37c+eGK+b4hSzWYoN6mg=";
   };
 
   agentDrv =

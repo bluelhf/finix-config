@@ -30,6 +30,7 @@
     ../../profiles/theme.nix
     ../../profiles/keyring.nix
     ../../profiles/tools.nix
+    ../../profiles/adb.nix
 
     # users
     ../../users/ilari/account.nix
@@ -46,5 +47,6 @@
     "seat"
     "input"
     "network"
+    "adb"
   ];
 }

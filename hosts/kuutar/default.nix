@@ -31,6 +31,7 @@
     ../../profiles/keyring.nix
     ../../profiles/tools.nix
     ../../profiles/sdr.nix
+    ../../profiles/adb.nix
 
     # users
     ../../users/ilari/account.nix
@@ -53,5 +54,6 @@
     "input"
     "network"
     "sdr"
+    "adb"
   ];
 }

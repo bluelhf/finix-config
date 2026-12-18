@@ -111,5 +111,13 @@
             binName = "kasper-idea";
           };
         }).config.wrap { inherit pkgs; };
+
+      packages.x86_64-linux.dolphin =
+        let
+          pkgs = mkPkgs "x86_64-linux";
+        in
+        pkgs.callPackage ./packages/dolphin.nix {
+          inherit inputs;
+        };
     };
 }

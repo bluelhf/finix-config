@@ -3,6 +3,8 @@
 {
   imports = [
     ./wifi.nix
+    ./vibe-cli.nix
+    ./agy-cli.nix
   ];
 
   local.secrets.files = {

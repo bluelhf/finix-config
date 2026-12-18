@@ -134,6 +134,17 @@ let
   };
 
   usersWithShell = lib.filterAttrs (_: u: u.user.shell != null) cfg;
+
+  sessionVars = lib.mapAttrs (_: u: lib.filterAttrs (_: v: v != null) u.user.sessionVariables) cfg;
+
+  sessionVarUsers = lib.foldl' (
+    acc: userName:
+    lib.foldl' (
+      acc2: var: acc2 // { ${var} = (acc2.${var} or [ ]) ++ [ userName ]; }
+    ) acc (lib.attrNames sessionVars.${userName})
+  ) { } (lib.attrNames sessionVars);
+
+  sessionVarCollisions = lib.filterAttrs (_: users: lib.length users > 1) sessionVarUsers;
 in
 {
   options.local.users = lib.mkOption {
@@ -143,8 +154,17 @@ in
   };
 
   config = lib.mkIf (cfg != { }) {
-    security.pam.environment.XDG_CONFIG_DIRS.default = lib.mkBefore [
-      "/etc/profiles/per-user/@{PAM_USER}/etc/xdg"
+    security.pam.environment = lib.mkMerge [
+      {
+        XDG_CONFIG_DIRS.default = lib.mkBefore [
+          "/etc/profiles/per-user/@{PAM_USER}/etc/xdg"
+        ];
+      }
+      (lib.mkMerge (
+        lib.mapAttrsToList (
+          _: vars: lib.mapAttrs (_: value: { default = value; }) vars
+        ) sessionVars
+      ))
     ];
 
     environment.shells = lib.mapAttrsToList (
@@ -165,10 +185,18 @@ in
       lib.mapAttrsToList (user: u: map (w: "[user/${user}] ${w}") u.warnings) cfg
     );
 
-    assertions = lib.concatLists (
-      lib.mapAttrsToList (
-        user: u: map (a: a // { message = "[user/${user}] ${a.message}"; }) u.assertions
-      ) cfg
-    );
+    assertions =
+      lib.concatLists (
+        lib.mapAttrsToList (
+          user: u: map (a: a // { message = "[user/${user}] ${a.message}"; }) u.assertions
+        ) cfg
+      )
+      ++ lib.optional (sessionVarCollisions != { }) {
+        assertion = false;
+        message = "[user-env] session variables defined by multiple users, but the PAM export is system-wide: "
+        + lib.concatStringsSep ", " (
+          lib.mapAttrsToList (var: users: "${var} (${lib.concatStringsSep ", " users})") sessionVarCollisions
+        );
+      };
   };
 }

@@ -44,7 +44,7 @@ in
   };
 
   xdg.icons.enable = true;
-  environment.pathsToLink = [ "/share/applications" ];
+  environment.pathsToLink = [ "/share/applications" "/share/color-schemes" ];
 
   # not used by hyprland but nice to have
   environment.variables = lib.mkMerge [

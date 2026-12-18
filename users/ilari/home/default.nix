@@ -19,6 +19,7 @@
     ./shell.nix
     ./terminal.nix
     ./browser.nix
+    ./files.nix
     ./music.nix
     ./chat.nix
     ./dev

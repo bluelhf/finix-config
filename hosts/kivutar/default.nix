@@ -5,6 +5,7 @@
     ../../hardware/pc.nix
     ../../hardware/cpu/intel.nix
     ../../hardware/gpu/nvidia.nix
+    ../../hardware/wlan/intel-ax200.nix
 
     # providers
     ../../providers/boot/limine.nix

@@ -12,6 +12,7 @@
 
     ../../../providers/display-session/flock.nix
     ../../../providers/browser/firefox.nix
+    ../../../providers/secrets/gnome-keyring.nix
     ../../../providers/music-player/supersonic.nix
     ../../../providers/wallpaper/swaybg.nix
     ../../../providers/wallpaper/wallpiper.nix

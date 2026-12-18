@@ -62,6 +62,9 @@ in
       "GSETTINGS_BACKEND"
       "WAYLAND_DISPLAY"
       "XDG_CURRENT_DESKTOP"
+      # where session apps look for their sockets; needed by any
+      # D-Bus-activated client, not just secret-service consumers
+      "XDG_RUNTIME_DIR"
     ];
 
     assertions = [

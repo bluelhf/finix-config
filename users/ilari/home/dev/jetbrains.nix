@@ -3,21 +3,39 @@
 let
   wlib = inputs.nix-wrapper-modules.lib;
   ideaConfig = "JetBrains/IntelliJIdea${lib.versions.majorMinor pkgs.intellij-idea.version}";
+  kasperConfig = "JetBrains/kasper-idea";
 
   editorXml = pkgs.writeText "editor.xml" ''
     <application>
       <component name="EditorSettings">
-        <option name="IS_WHEEL_FONT_CHANGE_ENABLED" value="true" />
+        <option name="IS_WHEEL_FONTCHANGE_ENABLED" value="true" />
       </component>
     </application>
   '';
 
-  ideaSetup = ''
-    _cfg="''${XDG_CONFIG_HOME:-$HOME/.config}/${ideaConfig}/options"
-    mkdir -p "$_cfg" "$HOME/.jdks"
-    ln -sfn ${lib.escapeShellArg "${pkgs.jdk25}/lib/openjdk"} "$HOME/.jdks/jdk-25"
-    [ -e "$_cfg/editor.xml" ] || install -m644 ${lib.escapeShellArg "${editorXml}"} "$_cfg/editor.xml"
+  editorFontXml = pkgs.writeText "editor-font.xml" ''
+    <application>
+      <component name="DefaultFont">
+        <option name="VERSION" value="1" />
+        <option name="FONT_SIZE" value="19" />
+      </component>
+    </application>
   '';
+
+  seedOptions = dir: ''
+    _cfg="''${XDG_CONFIG_HOME:-$HOME/.config}/JetBrains/${dir}/options"
+    mkdir -p "$_cfg"
+    [ -e "$_cfg/editor.xml" ] || install -m644 ${lib.escapeShellArg "${editorXml}"} "$_cfg/editor.xml"
+    [ -e "$_cfg/editor-font.xml" ] || install -m644 ${lib.escapeShellArg "${editorFontXml}"} "$_cfg/editor-font.xml"
+  '';
+
+  jdkSetup = ''
+    mkdir -p "$HOME/.jdks"
+    ln -sfn ${lib.escapeShellArg "${pkgs.jdk25}/lib/openjdk"} "$HOME/.jdks/jdk-25"
+  '';
+
+  ideaSetup = jdkSetup + seedOptions ideaConfig;
+  kasperSetup = jdkSetup + seedOptions kasperConfig;
 
   ideaBase = pkgs.jetbrains.plugins.addPlugins pkgs.intellij-idea [
     (pkgs.fetchurl {
@@ -60,8 +78,29 @@ let
     hash = "sha256-/jclQ+AFWs+5iQc2On8h4TJBG5Ql+9qtxCeClrGhvmk=";
   };
 
-  astroVmOptions = pkgs.writeText "astro.vmoptions" ''
-    -Didea.plugins.path=${astro}
+  android = pkgs.fetchzip {
+    url = "https://plugins.jetbrains.com/plugin/download?updateId=1227524";
+    extension = "zip";
+    hash = "sha256-1iTD5UZHKmOO07/yygfoDE3nMcPaW8Zo0qZf+mc4K4g=";
+  };
+
+  protobuf = pkgs.fetchzip {
+    url = "https://plugins.jetbrains.com/plugin/download?pluginId=14004&version=263.7307.101";
+    extension = "zip";
+    hash = "sha256-Is6H8gGx//edCFII6SasvZH2mj4CQZgu6NrmlG/FCHQ=";
+  };
+
+  kasperPlugins = pkgs.linkFarm "kasper-idea-plugins" [
+    { name = "astro"; path = astro; }
+    { name = "android"; path = android; }
+    { name = "protobuf"; path = protobuf; }
+  ];
+
+  kasperVmOptions = pkgs.writeText "kasper-idea.vmoptions" ''
+    -Didea.plugins.path=${kasperPlugins}
+    -Didea.config.path=${config.user.homeDirectory}/.config/JetBrains/kasper-idea
+    -Didea.system.path=${config.user.homeDirectory}/.cache/JetBrains/kasper-idea
+    -Didea.log.path=${config.user.homeDirectory}/.cache/JetBrains/kasper-idea/log
   '';
 
   kasper-idea =
@@ -73,10 +112,10 @@ let
         exePath = "bin/intellij-idea";
         binName = "kasper-idea";
         runShell = [
-          ideaSetup
+          kasperSetup
           acpSetup
         ];
-        env."IDEA_VM_OPTIONS" = astroVmOptions;
+        env."IDEA_VM_OPTIONS" = kasperVmOptions;
       };
     }).config.wrap { inherit pkgs; };
 in

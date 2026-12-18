@@ -128,6 +128,11 @@ let
             hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd(${builtins.toJSON audioCmds.toggleMicMute}), { locked = true })
           ''}
 
+          hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.playerctl}/bin/playerctl play-pause"}), { locked = true })
+          hl.bind("XF86AudioStop",  hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.playerctl}/bin/playerctl stop"}), { locked = true })
+          hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.playerctl}/bin/playerctl previous"}), { locked = true })
+          hl.bind("XF86AudioNext",  hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.playerctl}/bin/playerctl next"}), { locked = true })
+
           hl.on("hyprland.start", function()
             ${lib.optionalString (config.local.displaySession.startCommand != null)
               ''hl.exec_cmd(${builtins.toJSON config.local.displaySession.startCommand})''}
@@ -147,5 +152,5 @@ in
       "${lib.getExe' osConfig.programs.hyprland.package "hyprctl"} dispatch 'hl.dsp.exit()'";
   };
 
-  user.packages = [ hyprland ];
+  user.packages = [ hyprland pkgs.playerctl ];
 }

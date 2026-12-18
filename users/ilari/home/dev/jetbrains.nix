@@ -96,6 +96,20 @@ let
     { name = "protobuf"; path = protobuf; }
   ];
 
+  kasperShell = pkgs.writeShellScriptBin "bash" ''
+    d=$PWD
+    while [ "$d" != / ]; do
+      if [ -e "$d/flake.nix" ]; then
+        exec ${pkgs.nix}/bin/nix develop "$d" -c ${pkgs.bashInteractive}/bin/bash "$@"
+      elif [ -e "$d/shell.nix" ] || [ -e "$d/default.nix" ]; then
+        cd "$d"
+        exec ${pkgs.nix}/bin/nix-shell
+      fi
+      d=$(dirname "$d")
+    done
+    exec ${pkgs.bashInteractive}/bin/bash "$@"
+  '';
+
   kasperVmOptions = pkgs.writeText "kasper-idea.vmoptions" ''
     -Didea.plugins.path=${kasperPlugins}
     -Didea.config.path=${config.user.homeDirectory}/.config/JetBrains/kasper-idea
@@ -116,6 +130,7 @@ let
           acpSetup
         ];
         env."IDEA_VM_OPTIONS" = kasperVmOptions;
+        env."SHELL" = "${kasperShell}/bin/bash";
       };
     }).config.wrap { inherit pkgs; };
 in

@@ -24,8 +24,8 @@ let
   seedOptions = dir: ''
     _cfg="''${XDG_CONFIG_HOME:-$HOME/.config}/JetBrains/${dir}/options"
     mkdir -p "$_cfg"
-    [ -e "$_cfg/editor.xml" ] || install -m644 ${lib.escapeShellArg "${editorXml}"} "$_cfg/editor.xml"
-    [ -e "$_cfg/editor-font.xml" ] || install -m644 ${lib.escapeShellArg "${editorFontXml}"} "$_cfg/editor-font.xml"
+    install -m644 ${lib.escapeShellArg "${editorXml}"} "$_cfg/editor.xml"
+    install -m644 ${lib.escapeShellArg "${editorFontXml}"} "$_cfg/editor-font.xml"
   '';
 
   jdkSetup = ''
@@ -51,26 +51,13 @@ let
     }
   );
 
-  acpSetup = ''
-    _acp="$HOME/.jetbrains/acp.json"
-    [ -e "$_acp" ] && cmp -s ${acpJson} "$_acp" || install -Dm644 ${acpJson} "$_acp"
-  '';
-
-  # ── Private base: ilari's customisations ──────────────────────────────
-  # Shared by both idea and kasper-idea. Provides the customised package
-  # (testaustime), ACP agents, and JDK setup.
-
   ilariBase = {
     config = {
       package = ideaBase;
-      runShell = lib.mkBefore [
-        jdkSetup
-        acpSetup
-      ];
+      runShell = lib.mkBefore [ jdkSetup ];
+      acpJson = acpJson;
     };
   };
-
-  # ── Regular idea: private base + public agentic ───────────────────────
 
   idea =
     (wlib.evalModule {
@@ -86,10 +73,6 @@ let
         filesToPatch = [ "share/applications/intellij-idea.desktop" ];
       };
     }).config.wrap { inherit pkgs; };
-
-  # ── Kasper idea: private base + public kasper (which includes agentic) ─
-  # This is the diamond: kasper-idea.nix imports agentic-idea.nix, and
-  # ilariBase is also imported here. The module system deduplicates.
 
   kasper-idea =
     (wlib.evalModule {

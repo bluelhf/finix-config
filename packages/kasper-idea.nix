@@ -5,10 +5,6 @@
   ...
 }:
 
-# Public module: kasper-idea — builds on agentic-idea with kasper-specific
-# plugins (astro, android, protobuf), JAVA_HOME 21, and a nix-devshell
-# terminal. Expects `package` to be set by the consumer.
-
 let
   wlib = inputs.nix-wrapper-modules.lib;
 
@@ -31,11 +27,20 @@ let
     </application>
   '';
 
+  terminalXml = pkgs.writeText "terminal-local.xml" ''
+    <application>
+      <component name="TerminalLocalOptions">
+        <option name="shellPath" value="${kasperShell}/bin/bash" />
+      </component>
+    </application>
+  '';
+
   seedOptions = ''
     _cfg="''${XDG_CONFIG_HOME:-$HOME/.config}/JetBrains/${kasperConfig}/options"
     mkdir -p "$_cfg"
-    [ -e "$_cfg/editor.xml" ] || install -m644 ${lib.escapeShellArg "${editorXml}"} "$_cfg/editor.xml"
-    [ -e "$_cfg/editor-font.xml" ] || install -m644 ${lib.escapeShellArg "${editorFontXml}"} "$_cfg/editor-font.xml"
+    install -m644 ${lib.escapeShellArg "${editorXml}"} "$_cfg/editor.xml"
+    install -m644 ${lib.escapeShellArg "${editorFontXml}"} "$_cfg/editor-font.xml"
+    install -m644 ${lib.escapeShellArg "${terminalXml}"} "$_cfg/terminal-local.xml"
   '';
 
   astro = pkgs.fetchzip {
@@ -97,6 +102,5 @@ in
       vmoptionsSetup
     ];
     env."JAVA_HOME" = lib.mkDefault "${pkgs.jdk21}/lib/openjdk";
-    env."SHELL" = lib.mkDefault "${kasperShell}/bin/bash";
   };
 }

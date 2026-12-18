@@ -8,7 +8,6 @@
     ../../providers/boot/limine.nix
     ../../providers/privilege/sudo.nix
     ../../providers/secrets/age.nix
-    ../../providers/browser/firefox-policies.nix
     ../../providers/network/networkmanager.nix
     ../../providers/seat/seatd.nix
     ../../providers/greeter/greetd.nix

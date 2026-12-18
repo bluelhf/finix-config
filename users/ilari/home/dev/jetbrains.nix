@@ -1,4 +1,4 @@
-{ inputs, lib, pkgs, ... }:
+{ config, inputs, lib, pkgs, ... }:
 
 let
   wlib = inputs.nix-wrapper-modules.lib;
@@ -27,6 +27,18 @@ let
     })
   ];
 
+  acpJson = pkgs.writeText "acp.json" (
+    builtins.toJSON {
+      agent_servers = lib.mapAttrs (_: agent: {
+        inherit (agent) command args use_idea_mcp use_custom_mcp;
+      }) config.local.acp.agents;
+    }
+  );
+  acpSetup = ''
+    _acp="$HOME/.jetbrains/acp.json"
+    [ -e "$_acp" ] && cmp -s ${acpJson} "$_acp" || install -Dm644 ${acpJson} "$_acp"
+  '';
+
   idea =
     (wlib.evalModule {
       imports = [ wlib.modules.default ];
@@ -34,7 +46,10 @@ let
         package = ideaBase;
         exePath = "bin/intellij-idea";
         binName = "intellij-idea";
-        runShell = [ ideaSetup ];
+        runShell = [
+          ideaSetup
+          acpSetup
+        ];
         filesToPatch = [ "share/applications/intellij-idea.desktop" ];
       };
     }).config.wrap { inherit pkgs; };
@@ -57,7 +72,10 @@ let
         drv.name = "kasper-idea";
         exePath = "bin/intellij-idea";
         binName = "kasper-idea";
-        runShell = [ ideaSetup ];
+        runShell = [
+          ideaSetup
+          acpSetup
+        ];
         env."IDEA_VM_OPTIONS" = astroVmOptions;
       };
     }).config.wrap { inherit pkgs; };

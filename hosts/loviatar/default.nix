@@ -20,8 +20,6 @@
     # host profile
     ../../profiles/base.nix
     ../../profiles/nix.nix
-    ../../profiles/wifi/eduroam.nix
-    ../../profiles/wifi/aalto.nix
     ../../profiles/vpn/aalto.nix
     ../../profiles/bluetooth.nix
     ../../profiles/console.nix

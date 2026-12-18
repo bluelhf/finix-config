@@ -18,28 +18,30 @@
   outputs =
     inputs@{ self, nixpkgs, finix, ... }:
     let
+      mkPkgs = system: import nixpkgs {
+        inherit system;
+        config.allowUnfreePredicate =
+          pkg:
+          builtins.elem (nixpkgs.lib.getName pkg) [
+            "intellij-idea"
+            "intellij-idea-with-plugins"
+            "webstorm"
+            "rust-rover"
+            "claude-code"
+            "agy-cli"
+            "nvidia-x11"
+            "nvidia-kernel-modules"
+            "steam"
+            "steam-unwrapped"
+            "steam-original"
+            "steam-run"
+          ];
+      };
+
       mkHost =
         { dir, system }:
         let
-          pkgs = import nixpkgs {
-            inherit system;
-            config.allowUnfreePredicate =
-              pkg:
-              builtins.elem (nixpkgs.lib.getName pkg) [
-                "intellij-idea"
-                "intellij-idea-with-plugins"
-                "webstorm"
-                "rust-rover"
-                "claude-code"
-                "agy-cli"
-                "nvidia-x11"
-                "nvidia-kernel-modules"
-                "steam"
-                "steam-unwrapped"
-                "steam-original"
-                "steam-run"
-              ];
-          };
+          pkgs = mkPkgs system;
         in
         finix.lib.finixSystem {
           inherit (pkgs) lib;
@@ -91,5 +93,23 @@
           system = "x86_64-linux";
         };
       };
+
+      packages.x86_64-linux.kasper-idea =
+        let
+          pkgs = mkPkgs "x86_64-linux";
+          wlib = inputs.nix-wrapper-modules.lib;
+        in
+        (wlib.evalModule {
+          imports = [
+            wlib.modules.default
+            ./packages/kasper-idea.nix
+          ];
+          config = {
+            package = pkgs.intellij-idea;
+            drv.name = "kasper-idea";
+            exePath = "bin/intellij-idea";
+            binName = "kasper-idea";
+          };
+        }).config.wrap { inherit pkgs; };
     };
 }

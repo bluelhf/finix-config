@@ -130,6 +130,7 @@ let
           acpSetup
         ];
         env."IDEA_VM_OPTIONS" = kasperVmOptions;
+        env."JAVA_HOME" = "${pkgs.jdk21}/lib/openjdk";
         env."SHELL" = "${kasperShell}/bin/bash";
       };
     }).config.wrap { inherit pkgs; };

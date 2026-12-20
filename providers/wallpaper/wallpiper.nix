@@ -10,7 +10,7 @@ let
   wallpiper = (wlib.wrapModule ../../packages/wallpiper).wrap {
     inherit pkgs portal steamRun;
     steamRoot = wp.steamRoot;
-    protonBin = wp.protonBin;
+    steamClientRoot = wp.steamClientRoot;
   };
 
   supportedPortals = [ "hyprland" "sway" "cosmic" "i3" ];
@@ -25,13 +25,13 @@ in
       steamRoot = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
-        description = "Override Steam library root (WALLPIPER_STEAM_ROOT)";
+        description = "Steam library root directory.";
       };
 
-      protonBin = lib.mkOption {
+      steamClientRoot = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
-        description = "Override Proton binary path (WALLPIPER_PROTON_BIN)";
+        description = "Steam client installation directory.";
       };
     };
   };

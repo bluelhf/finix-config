@@ -36,6 +36,7 @@ stdenv.mkDerivation rec {
     ./rebind-channel.patch
     ./preserve-winedlloverrides.patch
     ./wine-dll-redirect.patch
+    ./steam-client-path.patch
   ];
 
   nativeBuildInputs = [

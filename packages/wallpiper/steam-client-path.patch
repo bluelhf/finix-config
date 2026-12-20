@@ -1,0 +1,115 @@
+diff --git a/include/wallpiper/steam_paths.h b/include/wallpiper/steam_paths.h
+index 9d359ac..a8b93e2 100644
+--- a/include/wallpiper/steam_paths.h
++++ b/include/wallpiper/steam_paths.h
+@@ -33,6 +33,8 @@ bool wp_install_dir(char *out, size_t out_len);
+ 
+ bool wp_steam_root(char *out, size_t out_len, char *err_out,
+                    size_t err_out_len);
++bool wp_steam_client_root(char *out, size_t out_len, char *err_out,
++                          size_t err_out_len);
+ bool wp_compatdata_dir(char *out, size_t out_len, char *err_out,
+                        size_t err_out_len);
+ bool wp_workshop_content_dir(char *out, size_t out_len, char *err_out,
+diff --git a/programs/wallpiperd/renderer.c b/programs/wallpiperd/renderer.c
+index 5f28f71..c36c7bf 100644
+--- a/programs/wallpiperd/renderer.c
++++ b/programs/wallpiperd/renderer.c
+@@ -56,10 +56,11 @@ static bool ensure_compatdata_dir(char *out, size_t out_len) {
+ }
+ 
+ static void set_proton_env(const char *compatdata) {
+-  char steam_root[768];
++  char client_root[768];
+   char err[256];
+-  if (wp_steam_root(steam_root, sizeof(steam_root), err, sizeof(err))) {
+-    setenv("STEAM_COMPAT_CLIENT_INSTALL_PATH", steam_root, 1);
++  if (wp_steam_client_root(client_root, sizeof(client_root), err,
++                           sizeof(err))) {
++    setenv("STEAM_COMPAT_CLIENT_INSTALL_PATH", client_root, 1);
+   }
+   setenv("STEAM_COMPAT_DATA_PATH", compatdata, 1);
+   setenv("SteamAppId", WALLPAPER_ENGINE_APP_ID, 1);
+diff --git a/protocol/steam_paths.c b/protocol/steam_paths.c
+index d960f3f..f4c7d75 100644
+--- a/protocol/steam_paths.c
++++ b/protocol/steam_paths.c
+@@ -77,13 +77,8 @@ bool wp_install_dir(char *out, size_t out_len) {
+   return fmt_ok(out, out_len, "%s", exe);
+ }
+ 
+-bool wp_steam_root(char *out, size_t out_len, char *err_out,
+-                   size_t err_out_len) {
+-  const char *override = getenv("WALLPIPER_STEAM_ROOT");
+-  if (override && override[0] != '\0') {
+-    return fmt_ok(out, out_len, "%s", override);
+-  }
+-
++static bool detect_steam_install(char *out, size_t out_len, char *err_out,
++                                 size_t err_out_len) {
+   char home[512];
+   if (!wp_home_dir(home, sizeof(home))) {
+     snprintf(err_out, err_out_len, "HOME is not set");
+@@ -104,12 +99,50 @@ bool wp_steam_root(char *out, size_t out_len, char *err_out,
+   }
+ 
+   snprintf(err_out, err_out_len,
+-           "could not find a Steam install. set WALLPIPER_STEAM_ROOT to its "
+-           "path (checked %s, %s, %s, %s)",
++           "could not find a Steam install (checked %s, %s, %s, %s)",
+            candidates[0], candidates[1], candidates[2], candidates[3]);
+   return false;
+ }
+ 
++bool wp_steam_root(char *out, size_t out_len, char *err_out,
++                   size_t err_out_len) {
++  const char *override = getenv("WALLPIPER_STEAM_ROOT");
++  if (override && override[0] != '\0') {
++    return fmt_ok(out, out_len, "%s", override);
++  }
++
++  char detect_err[512];
++  if (detect_steam_install(out, out_len, detect_err, sizeof(detect_err))) {
++    return true;
++  }
++
++  snprintf(err_out, err_out_len,
++           "could not find a Steam install. set WALLPIPER_STEAM_ROOT to its "
++           "path (%s)",
++           detect_err);
++  return false;
++}
++
++bool wp_steam_client_root(char *out, size_t out_len, char *err_out,
++                          size_t err_out_len) {
++  const char *override = getenv("WALLPIPER_STEAM_CLIENT_PATH");
++  if (override && override[0] != '\0') {
++    return fmt_ok(out, out_len, "%s", override);
++  }
++
++  const char *compat = getenv("STEAM_COMPAT_CLIENT_INSTALL_PATH");
++  if (compat && compat[0] != '\0') {
++    return fmt_ok(out, out_len, "%s", compat);
++  }
++
++  char detect_err[512];
++  if (detect_steam_install(out, out_len, detect_err, sizeof(detect_err))) {
++    return true;
++  }
++
++  return wp_steam_root(out, out_len, err_out, err_out_len);
++}
++
+ bool wp_compatdata_dir(char *out, size_t out_len, char *err_out,
+                        size_t err_out_len) {
+   char steam_root[768];
+@@ -443,6 +476,9 @@ void wp_describe(void) {
+   ok = wp_steam_root(buf, sizeof(buf), err, sizeof(err));
+   report("steam root", ok, ok ? buf : err);
+ 
++  ok = wp_steam_client_root(buf, sizeof(buf), err, sizeof(err));
++  report("steam client root", ok, ok ? buf : err);
++
+   ok = wp_proton_bin(buf, sizeof(buf), err, sizeof(err));
+   report("proton binary", ok, ok ? buf : err);
+ 

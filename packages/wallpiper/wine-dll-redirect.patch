@@ -1,0 +1,205 @@
+diff --git a/loader/elf/Makefile b/loader/elf/Makefile
+index 2e941e7..82a6f92 100644
+--- a/loader/elf/Makefile
++++ b/loader/elf/Makefile
+@@ -32,7 +32,8 @@ SO := $(TARGET_DIR)/libwallpiper-preload.so
+ SRCS := \
+ 	cursor_forward.c \
+ 	fonts.c \
+-	guardian.c
++	guardian.c \
++	wine_dll_redirect.c
+ 
+ OBJS := $(addprefix $(OBJ_DIR)/,$(SRCS:.c=.o))
+ 
+diff --git a/loader/elf/wine_dll_redirect.c b/loader/elf/wine_dll_redirect.c
+new file mode 100644
+index 0000000..f1d4c3e
+--- /dev/null
++++ b/loader/elf/wine_dll_redirect.c
+@@ -0,0 +1,185 @@
++#include <dlfcn.h>
++#include <fcntl.h>
++#include <stdarg.h>
++#include <stdbool.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
++
++#include "log.h"
++
++#if defined(__GNUC__) || defined(__clang__)
++#define WP_EXPORT __attribute__((visibility("default")))
++#else
++#define WP_EXPORT
++#endif
++
++typedef int (*pfn_open)(const char *, int, ...);
++typedef int (*pfn_openat)(int, const char *, int, ...);
++
++static bool wp_find_wine_dll_override(const char *path, int flags, char *out,
++                                      size_t out_len) {
++  if (!path || (flags & O_ACCMODE) != O_RDONLY) {
++    return false;
++  }
++  if (flags & (O_CREAT | O_TRUNC | O_DIRECTORY | O_NOFOLLOW)) {
++    return false;
++  }
++
++  const char *dirs = getenv("WALLPIPER_WINE_DLL_DIR");
++  if (!dirs || !*dirs) {
++    return false;
++  }
++
++  const char *slash = strrchr(path, '/');
++  if (!slash) {
++    return false;
++  }
++
++  const char *basename = slash + 1;
++  if (!*basename || basename[0] == '.') {
++    return false;
++  }
++
++  static const char suffix[] = "/x86_64-windows";
++  const size_t suffix_len = sizeof(suffix) - 1;
++  if ((size_t)(slash - path) < suffix_len ||
++      memcmp(slash - suffix_len, suffix, suffix_len) != 0) {
++    return false;
++  }
++
++  const char *p = dirs;
++  while (*p) {
++    const char *colon = strchr(p, ':');
++    size_t dir_len = colon ? (size_t)(colon - p) : strlen(p);
++    if (dir_len > 0) {
++      while (dir_len > 1 && p[dir_len - 1] == '/') {
++        dir_len--;
++      }
++      int n = snprintf(out, out_len, "%.*s/%s", (int)dir_len, p, basename);
++      if (n > 0 && (size_t)n < out_len) {
++        if (strcmp(out, path) == 0) {
++          return false;
++        }
++        if (access(out, R_OK) == 0) {
++          return true;
++        }
++      }
++    }
++    if (!colon) {
++      break;
++    }
++    p = colon + 1;
++  }
++
++  return false;
++}
++
++static bool wp_open_needs_mode(int flags) {
++  if (flags & O_CREAT) {
++    return true;
++  }
++#ifdef O_TMPFILE
++  if ((flags & O_TMPFILE) == O_TMPFILE) {
++    return true;
++  }
++#endif
++  return false;
++}
++
++WP_EXPORT int open(const char *path, int flags, ...) {
++  static pfn_open real_open = NULL;
++  if (!real_open) {
++    real_open = (pfn_open)dlsym(RTLD_NEXT, "open");
++  }
++
++  mode_t mode = 0;
++  if (wp_open_needs_mode(flags)) {
++    va_list ap;
++    va_start(ap, flags);
++    mode = (mode_t)va_arg(ap, int);
++    va_end(ap);
++    return real_open(path, flags, mode);
++  }
++
++  char redirected[4096];
++  if (wp_find_wine_dll_override(path, flags, redirected, sizeof(redirected))) {
++    wp_log("wine dll redirect: %s -> %s", path, redirected);
++    return real_open(redirected, flags);
++  }
++
++  return real_open(path, flags);
++}
++
++WP_EXPORT int open64(const char *path, int flags, ...) {
++  static pfn_open real_open64 = NULL;
++  if (!real_open64) {
++    real_open64 = (pfn_open)dlsym(RTLD_NEXT, "open64");
++  }
++
++  mode_t mode = 0;
++  if (wp_open_needs_mode(flags)) {
++    va_list ap;
++    va_start(ap, flags);
++    mode = (mode_t)va_arg(ap, int);
++    va_end(ap);
++    return real_open64(path, flags, mode);
++  }
++
++  char redirected[4096];
++  if (wp_find_wine_dll_override(path, flags, redirected, sizeof(redirected))) {
++    wp_log("wine dll redirect: %s -> %s", path, redirected);
++    return real_open64(redirected, flags);
++  }
++
++  return real_open64(path, flags);
++}
++
++WP_EXPORT int openat(int dirfd, const char *path, int flags, ...) {
++  static pfn_openat real_openat = NULL;
++  if (!real_openat) {
++    real_openat = (pfn_openat)dlsym(RTLD_NEXT, "openat");
++  }
++
++  mode_t mode = 0;
++  if (wp_open_needs_mode(flags)) {
++    va_list ap;
++    va_start(ap, flags);
++    mode = (mode_t)va_arg(ap, int);
++    va_end(ap);
++    return real_openat(dirfd, path, flags, mode);
++  }
++
++  char redirected[4096];
++  if (wp_find_wine_dll_override(path, flags, redirected, sizeof(redirected))) {
++    wp_log("wine dll redirect: %s -> %s", path, redirected);
++    return real_openat(dirfd, redirected, flags);
++  }
++
++  return real_openat(dirfd, path, flags);
++}
++
++WP_EXPORT int openat64(int dirfd, const char *path, int flags, ...) {
++  static pfn_openat real_openat64 = NULL;
++  if (!real_openat64) {
++    real_openat64 = (pfn_openat)dlsym(RTLD_NEXT, "openat64");
++  }
++
++  mode_t mode = 0;
++  if (wp_open_needs_mode(flags)) {
++    va_list ap;
++    va_start(ap, flags);
++    mode = (mode_t)va_arg(ap, int);
++    va_end(ap);
++    return real_openat64(dirfd, path, flags, mode);
++  }
++
++  char redirected[4096];
++  if (wp_find_wine_dll_override(path, flags, redirected, sizeof(redirected))) {
++    wp_log("wine dll redirect: %s -> %s", path, redirected);
++    return real_openat64(dirfd, redirected, flags);
++  }
++
++  return real_openat64(dirfd, path, flags);
++}

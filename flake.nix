@@ -94,30 +94,53 @@
         };
       };
 
-      packages.x86_64-linux.kasper-idea =
+      wrapperModules.wallpiper = ./packages/wallpiper;
+
+      wrappers.wallpiper = inputs.nix-wrapper-modules.lib.wrapModule ./packages/wallpiper;
+
+      packages.x86_64-linux =
         let
           pkgs = mkPkgs "x86_64-linux";
           wlib = inputs.nix-wrapper-modules.lib;
         in
-        (wlib.evalModule {
-          imports = [
-            wlib.modules.default
-            ./packages/kasper-idea.nix
-          ];
-          config = {
-            package = pkgs.intellij-idea;
-            drv.name = "kasper-idea";
-            exePath = "bin/intellij-idea";
-            binName = "kasper-idea";
-          };
-        }).config.wrap { inherit pkgs; };
+        {
+          kasper-idea =
+            (wlib.evalModule {
+              imports = [
+                wlib.modules.default
+                ./packages/kasper-idea.nix
+              ];
+              config = {
+                package = pkgs.intellij-idea;
+                drv.name = "kasper-idea";
+                exePath = "bin/intellij-idea";
+                binName = "kasper-idea";
+              };
+            }).config.wrap { inherit pkgs; };
 
-      packages.x86_64-linux.dolphin =
-        let
-          pkgs = mkPkgs "x86_64-linux";
-        in
-        pkgs.callPackage ./packages/dolphin.nix {
-          inherit inputs;
+          dolphin = pkgs.callPackage ./packages/dolphin.nix {
+            inherit inputs;
+          };
+
+          wallpiper-hyprland = self.wrappers.wallpiper.wrap {
+            inherit pkgs;
+            portal = "hyprland";
+          };
+
+          wallpiper-sway = self.wrappers.wallpiper.wrap {
+            inherit pkgs;
+            portal = "sway";
+          };
+
+          wallpiper-cosmic = self.wrappers.wallpiper.wrap {
+            inherit pkgs;
+            portal = "cosmic";
+          };
+
+          wallpiper-i3 = self.wrappers.wallpiper.wrap {
+            inherit pkgs;
+            portal = "i3";
+          };
         };
     };
 }

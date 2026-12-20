@@ -1,58 +1,19 @@
 { config, lib, pkgs, inputs, ... }:
 
 let
+  wlib = inputs.nix-wrapper-modules.lib;
   cfg = config.local.wallpaper;
   wp = cfg.wallpiper;
-  wlib = inputs.nix-wrapper-modules.lib;
   portal = config.local.compositor.name;
   steamRun = config.local.steam.run;
 
-  wallpiperPkg = pkgs.callPackage ../../packages/wallpiper.nix { };
+  wallpiper = (wlib.wrapModule ../../packages/wallpiper).wrap {
+    inherit pkgs portal steamRun;
+    steamRoot = wp.steamRoot;
+    protonBin = wp.protonBin;
+  };
 
-  commonEnv =
-    {
-      WALLPIPER_PORTAL = portal;
-    }
-    // lib.optionalAttrs (wp.protonBin != null) {
-      WALLPIPER_PROTON_BIN = wp.protonBin;
-    }
-    // lib.optionalAttrs (wp.steamRoot != null) {
-      WALLPIPER_STEAM_ROOT = wp.steamRoot;
-    };
-
-  tempDirSetup = ''
-    export WALLPIPER_TEMP_DIR="''${WALLPIPER_TEMP_DIR:-''${XDG_RUNTIME_DIR:-/tmp}/wallpiper}"
-  '';
-
-  runInSteam =
-    cmd:
-    if steamRun != null then
-      "exec ${lib.getExe steamRun} ${cmd}"
-    else
-      "exec ${cmd}";
-
-  wallpiper =
-    (wlib.evalModule {
-      imports = [ wlib.modules.default ];
-      config = {
-        package = wallpiperPkg;
-        exePath = "lib/wallpiper/wallpiperd";
-        binName = "wallpiperd";
-        env = commonEnv;
-        runShell = [ tempDirSetup ];
-        argv0type = runInSteam;
-        wrapperVariants.wallpiperctl = {
-          mirror = false;
-          exePath = "lib/wallpiper/wallpiperctl";
-          binName = "wallpiperctl";
-          env = commonEnv;
-          runShell = [ tempDirSetup ];
-          argv0type = runInSteam;
-        };
-      };
-    }).config.wrap { inherit pkgs; };
-
-  supportedPortals = [ "hyprland" ];
+  supportedPortals = [ "hyprland" "sway" "cosmic" "i3" ];
 in
 {
   options.local.wallpaper = {

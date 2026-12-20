@@ -1,0 +1,40 @@
+--- a/dlls/mfmediaengine/main.c
++++ b/dlls/mfmediaengine/main.c
+@@ -1010,6 +1010,20 @@
+         case MESessionEnded:
+ 
+             EnterCriticalSection(&engine->cs);
++            if ((engine->flags & FLAGS_ENGINE_LOOP) &&
++                    !(engine->flags & (FLAGS_ENGINE_PAUSED | FLAGS_ENGINE_SHUT_DOWN)))
++            {
++                PROPVARIANT position;
++                position.vt = VT_I8;
++                position.hVal.QuadPart = 0;
++                media_engine_set_flag(engine, FLAGS_ENGINE_FIRST_FRAME | FLAGS_ENGINE_IS_ENDED, FALSE);
++                engine->video_frame.pts = MINLONGLONG;
++                if (SUCCEEDED(IMFMediaSession_Start(engine->session, &GUID_NULL, &position)))
++                {
++                    LeaveCriticalSection(&engine->cs);
++                    break;
++                }
++            }
+             media_engine_set_flag(engine, FLAGS_ENGINE_FIRST_FRAME, FALSE);
+             media_engine_set_flag(engine, FLAGS_ENGINE_IS_ENDED, TRUE);
+             engine->video_frame.pts = MINLONGLONG;
+--- a/dlls/mfmediaengine/video_frame_sink.c
++++ b/dlls/mfmediaengine/video_frame_sink.c
+@@ -1010,6 +1010,14 @@
+             {
+                 video_frame_sink_sample_queue_flush(sink);
+                 video_frame_sink_set_flag(sink, FLAGS_FIRST_FRAME, FALSE);
++                sink->eos = FALSE;
++                sink->sample_request_pending = FALSE;
++            }
++            else if (state == SINK_STATE_RUNNING && offset != PRESENTATION_CURRENT_POSITION)
++            {
++                video_frame_sink_sample_queue_flush(sink);
++                sink->eos = FALSE;
++                sink->sample_request_pending = FALSE;
+             }
+ 
+             if (state == SINK_STATE_RUNNING && (sink->state == SINK_STATE_STOPPED || sink->state == SINK_STATE_PAUSED ||

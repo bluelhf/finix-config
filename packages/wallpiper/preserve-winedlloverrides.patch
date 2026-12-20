@@ -1,0 +1,23 @@
+diff --git a/programs/wallpiperd/dwmapi_shim.c b/programs/wallpiperd/dwmapi_shim.c
+index 8e4e5ab..2f0c11b 100644
+--- a/programs/wallpiperd/dwmapi_shim.c
++++ b/programs/wallpiperd/dwmapi_shim.c
+@@ -164,6 +164,17 @@ void wp_dwmapi_shim_wire_up(void) {
+     return;
+   }
+ 
+-  setenv("WINEDLLOVERRIDES", "dwmapi=n,b", 1);
++  const char *existing = getenv("WINEDLLOVERRIDES");
++  if (existing && existing[0] != '\0') {
++    char merged[4096];
++    int n = snprintf(merged, sizeof(merged), "dwmapi=n,b;%s", existing);
++    if (n > 0 && (size_t)n < sizeof(merged)) {
++      setenv("WINEDLLOVERRIDES", merged, 1);
++    } else {
++      setenv("WINEDLLOVERRIDES", "dwmapi=n,b", 1);
++    }
++  } else {
++    setenv("WINEDLLOVERRIDES", "dwmapi=n,b", 1);
++  }
+   setenv("WALLPIPER_DWMAPI_ORIG", orig_windows, 1);
+ }

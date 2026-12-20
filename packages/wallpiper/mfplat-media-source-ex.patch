@@ -1,0 +1,402 @@
+--- a/dlls/mfplat/main.c
++++ b/dlls/mfplat/main.c
+@@ -6474,6 +6474,390 @@
+     return hr;
+ }
+ 
++struct media_source_ex_wrapper
++{
++    IMFMediaSourceEx IMFMediaSourceEx_iface;
++    LONG refcount;
++    IMFMediaSource *inner;
++    IMFAttributes *source_attrs;
++};
++
++struct media_stream_ex_wrapper
++{
++    IMFMediaStream IMFMediaStream_iface;
++    LONG refcount;
++    IMFMediaStream *inner;
++    struct media_source_ex_wrapper *source;
++};
++
++static struct media_source_ex_wrapper *impl_from_IMFMediaSourceEx(IMFMediaSourceEx *iface)
++{
++    return CONTAINING_RECORD(iface, struct media_source_ex_wrapper, IMFMediaSourceEx_iface);
++}
++
++static struct media_stream_ex_wrapper *impl_from_IMFMediaStream(IMFMediaStream *iface)
++{
++    return CONTAINING_RECORD(iface, struct media_stream_ex_wrapper, IMFMediaStream_iface);
++}
++
++static HRESULT WINAPI media_stream_ex_wrapper_QueryInterface(IMFMediaStream *iface, REFIID riid, void **obj)
++{
++    struct media_stream_ex_wrapper *wrapper = impl_from_IMFMediaStream(iface);
++
++    if (IsEqualIID(riid, &IID_IMFMediaStream) ||
++            IsEqualIID(riid, &IID_IMFMediaEventGenerator) ||
++            IsEqualIID(riid, &IID_IUnknown))
++    {
++        *obj = &wrapper->IMFMediaStream_iface;
++        IMFMediaStream_AddRef(iface);
++        return S_OK;
++    }
++
++    return IMFMediaStream_QueryInterface(wrapper->inner, riid, obj);
++}
++
++static ULONG WINAPI media_stream_ex_wrapper_AddRef(IMFMediaStream *iface)
++{
++    struct media_stream_ex_wrapper *wrapper = impl_from_IMFMediaStream(iface);
++    return InterlockedIncrement(&wrapper->refcount);
++}
++
++static ULONG WINAPI media_stream_ex_wrapper_Release(IMFMediaStream *iface)
++{
++    struct media_stream_ex_wrapper *wrapper = impl_from_IMFMediaStream(iface);
++    ULONG refcount = InterlockedDecrement(&wrapper->refcount);
++
++    if (!refcount)
++    {
++        IMFMediaStream_Release(wrapper->inner);
++        IMFMediaSourceEx_Release(&wrapper->source->IMFMediaSourceEx_iface);
++        free(wrapper);
++    }
++
++    return refcount;
++}
++
++static HRESULT WINAPI media_stream_ex_wrapper_GetEvent(IMFMediaStream *iface, DWORD flags, IMFMediaEvent **event)
++{
++    struct media_stream_ex_wrapper *wrapper = impl_from_IMFMediaStream(iface);
++    return IMFMediaStream_GetEvent(wrapper->inner, flags, event);
++}
++
++static HRESULT WINAPI media_stream_ex_wrapper_BeginGetEvent(IMFMediaStream *iface, IMFAsyncCallback *callback,
++        IUnknown *state)
++{
++    struct media_stream_ex_wrapper *wrapper = impl_from_IMFMediaStream(iface);
++    return IMFMediaStream_BeginGetEvent(wrapper->inner, callback, state);
++}
++
++static HRESULT WINAPI media_stream_ex_wrapper_EndGetEvent(IMFMediaStream *iface, IMFAsyncResult *result,
++        IMFMediaEvent **event)
++{
++    struct media_stream_ex_wrapper *wrapper = impl_from_IMFMediaStream(iface);
++    return IMFMediaStream_EndGetEvent(wrapper->inner, result, event);
++}
++
++static HRESULT WINAPI media_stream_ex_wrapper_QueueEvent(IMFMediaStream *iface, MediaEventType type,
++        REFGUID extended_type, HRESULT status, const PROPVARIANT *value)
++{
++    struct media_stream_ex_wrapper *wrapper = impl_from_IMFMediaStream(iface);
++    return IMFMediaStream_QueueEvent(wrapper->inner, type, extended_type, status, value);
++}
++
++static HRESULT WINAPI media_stream_ex_wrapper_GetMediaSource(IMFMediaStream *iface, IMFMediaSource **source)
++{
++    struct media_stream_ex_wrapper *wrapper = impl_from_IMFMediaStream(iface);
++
++    if (!source)
++        return E_POINTER;
++
++    *source = (IMFMediaSource *)&wrapper->source->IMFMediaSourceEx_iface;
++    IMFMediaSource_AddRef(*source);
++    return S_OK;
++}
++
++static HRESULT WINAPI media_stream_ex_wrapper_GetStreamDescriptor(IMFMediaStream *iface,
++        IMFStreamDescriptor **descriptor)
++{
++    struct media_stream_ex_wrapper *wrapper = impl_from_IMFMediaStream(iface);
++    return IMFMediaStream_GetStreamDescriptor(wrapper->inner, descriptor);
++}
++
++static HRESULT WINAPI media_stream_ex_wrapper_RequestSample(IMFMediaStream *iface, IUnknown *token)
++{
++    struct media_stream_ex_wrapper *wrapper = impl_from_IMFMediaStream(iface);
++    return IMFMediaStream_RequestSample(wrapper->inner, token);
++}
++
++static const IMFMediaStreamVtbl media_stream_ex_wrapper_vtbl =
++{
++    media_stream_ex_wrapper_QueryInterface,
++    media_stream_ex_wrapper_AddRef,
++    media_stream_ex_wrapper_Release,
++    media_stream_ex_wrapper_GetEvent,
++    media_stream_ex_wrapper_BeginGetEvent,
++    media_stream_ex_wrapper_EndGetEvent,
++    media_stream_ex_wrapper_QueueEvent,
++    media_stream_ex_wrapper_GetMediaSource,
++    media_stream_ex_wrapper_GetStreamDescriptor,
++    media_stream_ex_wrapper_RequestSample,
++};
++
++static void maybe_wrap_new_stream_event(struct media_source_ex_wrapper *wrapper, IMFMediaEvent **event)
++{
++    struct media_stream_ex_wrapper *stream_wrapper;
++    MediaEventType type = MEUnknown;
++    IMFMediaStream *stream = NULL;
++    IMFMediaEvent *new_event;
++    PROPVARIANT value;
++    GUID ext_type = { 0 };
++    HRESULT status, hr;
++
++    if (!event || !*event)
++        return;
++
++    if (FAILED(IMFMediaEvent_GetType(*event, &type)))
++        return;
++
++    if (type != MENewStream && type != MEUpdatedStream)
++        return;
++
++    PropVariantInit(&value);
++    if (FAILED(IMFMediaEvent_GetValue(*event, &value)))
++        return;
++
++    if (value.vt != VT_UNKNOWN || !value.punkVal ||
++            FAILED(IUnknown_QueryInterface(value.punkVal, &IID_IMFMediaStream, (void **)&stream)))
++    {
++        PropVariantClear(&value);
++        return;
++    }
++    PropVariantClear(&value);
++
++    if (!(stream_wrapper = calloc(1, sizeof(*stream_wrapper))))
++    {
++        IMFMediaStream_Release(stream);
++        return;
++    }
++
++    stream_wrapper->IMFMediaStream_iface.lpVtbl = &media_stream_ex_wrapper_vtbl;
++    stream_wrapper->refcount = 1;
++    stream_wrapper->inner = stream;
++    stream_wrapper->source = wrapper;
++    IMFMediaSourceEx_AddRef(&wrapper->IMFMediaSourceEx_iface);
++
++    if (FAILED(IMFMediaEvent_GetExtendedType(*event, &ext_type)))
++        memset(&ext_type, 0, sizeof(ext_type));
++    if (FAILED(IMFMediaEvent_GetStatus(*event, &status)))
++        status = S_OK;
++
++    value.vt = VT_UNKNOWN;
++    value.punkVal = (IUnknown *)&stream_wrapper->IMFMediaStream_iface;
++    hr = MFCreateMediaEvent(type, &ext_type, status, &value, &new_event);
++    IMFMediaStream_Release(&stream_wrapper->IMFMediaStream_iface);
++    if (SUCCEEDED(hr))
++    {
++        IMFMediaEvent_CopyAllItems(*event, (IMFAttributes *)new_event);
++        IMFMediaEvent_Release(*event);
++        *event = new_event;
++    }
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_QueryInterface(IMFMediaSourceEx *iface, REFIID riid, void **obj)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++
++    if (IsEqualIID(riid, &IID_IMFMediaSourceEx) ||
++            IsEqualIID(riid, &IID_IMFMediaSource) ||
++            IsEqualIID(riid, &IID_IMFMediaEventGenerator) ||
++            IsEqualIID(riid, &IID_IUnknown))
++    {
++        *obj = &wrapper->IMFMediaSourceEx_iface;
++        IMFMediaSourceEx_AddRef(iface);
++        return S_OK;
++    }
++
++    return IMFMediaSource_QueryInterface(wrapper->inner, riid, obj);
++}
++
++static ULONG WINAPI media_source_ex_wrapper_AddRef(IMFMediaSourceEx *iface)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    return InterlockedIncrement(&wrapper->refcount);
++}
++
++static ULONG WINAPI media_source_ex_wrapper_Release(IMFMediaSourceEx *iface)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    ULONG refcount = InterlockedDecrement(&wrapper->refcount);
++
++    if (!refcount)
++    {
++        if (wrapper->source_attrs)
++            IMFAttributes_Release(wrapper->source_attrs);
++        IMFMediaSource_Release(wrapper->inner);
++        free(wrapper);
++    }
++
++    return refcount;
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_GetEvent(IMFMediaSourceEx *iface, DWORD flags, IMFMediaEvent **event)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    HRESULT hr = IMFMediaSource_GetEvent(wrapper->inner, flags, event);
++
++    if (SUCCEEDED(hr))
++        maybe_wrap_new_stream_event(wrapper, event);
++
++    return hr;
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_BeginGetEvent(IMFMediaSourceEx *iface, IMFAsyncCallback *callback,
++        IUnknown *state)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    return IMFMediaSource_BeginGetEvent(wrapper->inner, callback, state);
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_EndGetEvent(IMFMediaSourceEx *iface, IMFAsyncResult *result,
++        IMFMediaEvent **event)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    HRESULT hr = IMFMediaSource_EndGetEvent(wrapper->inner, result, event);
++
++    if (SUCCEEDED(hr))
++        maybe_wrap_new_stream_event(wrapper, event);
++
++    return hr;
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_QueueEvent(IMFMediaSourceEx *iface, MediaEventType type,
++        REFGUID extended_type, HRESULT status, const PROPVARIANT *value)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    return IMFMediaSource_QueueEvent(wrapper->inner, type, extended_type, status, value);
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_GetCharacteristics(IMFMediaSourceEx *iface, DWORD *characteristics)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    return IMFMediaSource_GetCharacteristics(wrapper->inner, characteristics);
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_CreatePresentationDescriptor(IMFMediaSourceEx *iface,
++        IMFPresentationDescriptor **pd)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    return IMFMediaSource_CreatePresentationDescriptor(wrapper->inner, pd);
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_Start(IMFMediaSourceEx *iface, IMFPresentationDescriptor *pd,
++        const GUID *time_format, const PROPVARIANT *start_pos)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    return IMFMediaSource_Start(wrapper->inner, pd, time_format, start_pos);
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_Stop(IMFMediaSourceEx *iface)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    return IMFMediaSource_Stop(wrapper->inner);
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_Pause(IMFMediaSourceEx *iface)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    return IMFMediaSource_Pause(wrapper->inner);
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_Shutdown(IMFMediaSourceEx *iface)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    return IMFMediaSource_Shutdown(wrapper->inner);
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_GetSourceAttributes(IMFMediaSourceEx *iface, IMFAttributes **attributes)
++{
++    struct media_source_ex_wrapper *wrapper = impl_from_IMFMediaSourceEx(iface);
++    if (!attributes)
++        return E_POINTER;
++    if (!wrapper->source_attrs)
++    {
++        HRESULT hr = MFCreateAttributes(&wrapper->source_attrs, 0);
++        if (FAILED(hr))
++            return hr;
++    }
++    *attributes = wrapper->source_attrs;
++    IMFAttributes_AddRef(*attributes);
++    return S_OK;
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_GetStreamAttributes(IMFMediaSourceEx *iface, DWORD stream_id,
++        IMFAttributes **attributes)
++{
++    if (!attributes)
++        return E_POINTER;
++    return MFCreateAttributes(attributes, 0);
++}
++
++static HRESULT WINAPI media_source_ex_wrapper_SetD3DManager(IMFMediaSourceEx *iface, IUnknown *manager)
++{
++    return E_NOTIMPL;
++}
++
++static const IMFMediaSourceExVtbl media_source_ex_wrapper_vtbl =
++{
++    media_source_ex_wrapper_QueryInterface,
++    media_source_ex_wrapper_AddRef,
++    media_source_ex_wrapper_Release,
++    media_source_ex_wrapper_GetEvent,
++    media_source_ex_wrapper_BeginGetEvent,
++    media_source_ex_wrapper_EndGetEvent,
++    media_source_ex_wrapper_QueueEvent,
++    media_source_ex_wrapper_GetCharacteristics,
++    media_source_ex_wrapper_CreatePresentationDescriptor,
++    media_source_ex_wrapper_Start,
++    media_source_ex_wrapper_Stop,
++    media_source_ex_wrapper_Pause,
++    media_source_ex_wrapper_Shutdown,
++    media_source_ex_wrapper_GetSourceAttributes,
++    media_source_ex_wrapper_GetStreamAttributes,
++    media_source_ex_wrapper_SetD3DManager,
++};
++
++static void maybe_wrap_media_source_ex(IUnknown **object)
++{
++    struct media_source_ex_wrapper *wrapper;
++    IMFMediaSourceEx *existing_ex;
++    IMFMediaSource *source;
++
++    if (!object || !*object)
++        return;
++
++    if (SUCCEEDED(IUnknown_QueryInterface(*object, &IID_IMFMediaSourceEx, (void **)&existing_ex)))
++    {
++        IMFMediaSourceEx_Release(existing_ex);
++        return;
++    }
++
++    if (FAILED(IUnknown_QueryInterface(*object, &IID_IMFMediaSource, (void **)&source)))
++        return;
++
++    if (!(wrapper = calloc(1, sizeof(*wrapper))))
++    {
++        IMFMediaSource_Release(source);
++        return;
++    }
++
++    wrapper->IMFMediaSourceEx_iface.lpVtbl = &media_source_ex_wrapper_vtbl;
++    wrapper->refcount = 1;
++    wrapper->inner = source;
++
++    IUnknown_Release(*object);
++    *object = (IUnknown *)&wrapper->IMFMediaSourceEx_iface;
++}
++
+ static HRESULT resolver_end_create_object(struct source_resolver *resolver, enum resolved_object_origin origin,
+         IRtwqAsyncResult *result, MF_OBJECT_TYPE *obj_type, IUnknown **out)
+ {
+@@ -6505,6 +6889,8 @@
+         *out = queued_result->object;
+         *obj_type = queued_result->obj_type;
+         hr = queued_result->hr;
++        if (SUCCEEDED(hr) && *obj_type == MF_OBJECT_MEDIASOURCE && *out)
++            maybe_wrap_media_source_ex(out);
+         if (queued_result->inner_result)
+             IRtwqAsyncResult_Release(queued_result->inner_result);
+         free(queued_result);

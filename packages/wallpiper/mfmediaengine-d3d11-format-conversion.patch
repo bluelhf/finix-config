@@ -1,0 +1,68 @@
+--- a/dlls/mfmediaengine/main.c
++++ b/dlls/mfmediaengine/main.c
+@@ -2442,16 +2442,37 @@
+     }
+ }
+ 
++static HRESULT get_d3d11_resource_from_sample(IMFSample *sample, ID3D11Texture2D **resource, UINT *subresource);
++
+ static void media_engine_update_d3d11_frame_surface(ID3D11DeviceContext *context, struct media_engine *engine)
+ {
+-    D3D11_TEXTURE2D_DESC surface_desc;
++    D3D11_TEXTURE2D_DESC surface_desc, src_desc;
++    ID3D11Texture2D *src_texture;
+     IMFMediaBuffer *media_buffer;
+     IMFSample *sample;
++    UINT subresource;
+ 
+     if (!video_frame_sink_get_sample(engine->presentation.frame_sink, &sample))
+         return;
+ 
+     ID3D11Texture2D_GetDesc(engine->video_frame.d3d11.source, &surface_desc);
++
++    if (SUCCEEDED(get_d3d11_resource_from_sample(sample, &src_texture, &subresource)))
++    {
++        ID3D11Texture2D_GetDesc(src_texture, &src_desc);
++        if (src_desc.Format == surface_desc.Format &&
++                src_desc.Width == surface_desc.Width &&
++                src_desc.Height == surface_desc.Height)
++        {
++            ID3D11DeviceContext_CopySubresourceRegion(context,
++                    (ID3D11Resource *)engine->video_frame.d3d11.source, 0, 0, 0, 0,
++                    (ID3D11Resource *)src_texture, subresource, NULL);
++            ID3D11Texture2D_Release(src_texture);
++            IMFSample_Release(sample);
++            return;
++        }
++        ID3D11Texture2D_Release(src_texture);
++    }
+ 
+     switch (surface_desc.Format)
+     {
+@@ -2539,6 +2560,10 @@
+     ID3D11Texture2D_GetDesc(src_texture, &src_desc);
+     ID3D11Texture2D_GetDesc(dst_texture, &dst_desc);
+ 
++    TRACE("src format %u (%ux%u), dst format %u (%ux%u).\n",
++            src_desc.Format, src_desc.Width, src_desc.Height,
++            dst_desc.Format, dst_desc.Width, dst_desc.Height);
++
+     src_box.left = src_rect->left * src_desc.Width;
+     src_box.top = src_rect->top * src_desc.Height;
+     src_box.front = 0;
+@@ -2546,8 +2571,13 @@
+     src_box.bottom = src_rect->bottom * src_desc.Height;
+     src_box.back = 1;
+ 
+-    if (dst_rect->left + src_box.right - src_box.left > dst_desc.Width ||
+-            dst_rect->top + src_box.bottom - src_box.top > dst_desc.Height)
++    if (src_desc.Format != dst_desc.Format ||
++            dst_rect->left + src_box.right - src_box.left > dst_desc.Width ||
++            dst_rect->top + src_box.bottom - src_box.top > dst_desc.Height ||
++            (dst_rect->right > dst_rect->left &&
++                (dst_rect->right - dst_rect->left) != (LONG)(src_box.right - src_box.left)) ||
++            (dst_rect->bottom > dst_rect->top &&
++                (dst_rect->bottom - dst_rect->top) != (LONG)(src_box.bottom - src_box.top)))
+     {
+         ID3D11Texture2D_Release(src_texture);
+         return MF_E_UNEXPECTED;

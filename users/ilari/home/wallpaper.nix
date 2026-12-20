@@ -1,9 +1,13 @@
 { lib, osConfig, ... }:
 
+let
+  isKivutar = osConfig.networking.hostName == "kivutar";
+in
 {
   local.wallpaper = {
     backend = "wallpiper";
     image = ./wallpapers/kodama.jpg;
-    wallpiper.steamRoot = lib.mkIf (osConfig.networking.hostName == "kivutar") "/media/ilari/optane/SteamLibrary";
+    wallpiper.steamRoot = lib.mkIf isKivutar "/media/ilari/optane/SteamLibrary";
+    wallpiper.steamClientRoot = lib.mkIf isKivutar "/home/ilari/.local/share/Steam";
   };
 }

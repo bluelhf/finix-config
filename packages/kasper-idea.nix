@@ -71,13 +71,17 @@ let
     d=$PWD
     while [ "$d" != / ]; do
       if [ -e "$d/flake.nix" ]; then
-        exec ${pkgs.nix}/bin/nix develop "$d" -c ${pkgs.bashInteractive}/bin/bash "$@"
+        exec ${pkgs.nix}/bin/nix develop "$d" -c \
+          ${pkgs.coreutils}/bin/env SHELL=${pkgs.bashInteractive}/bin/bash \
+          ${pkgs.bashInteractive}/bin/bash "$@"
       elif [ -e "$d/shell.nix" ] || [ -e "$d/default.nix" ]; then
         cd "$d"
+        export SHELL=${pkgs.bashInteractive}/bin/bash
         exec ${pkgs.nix}/bin/nix-shell
       fi
       d=$(dirname "$d")
     done
+    export SHELL=${pkgs.bashInteractive}/bin/bash
     exec ${pkgs.bashInteractive}/bin/bash "$@"
   '';
 
